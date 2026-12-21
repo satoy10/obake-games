@@ -810,7 +810,7 @@ function update(dt){
   }
 }
 function afterThrow(){
-  if(ghosts.every(g=>!g.alive)){ state='clearing'; hwSave(); setTimeout(askSum,900); return; }
+  if(ghosts.every(g=>!g.alive)){ state='clearing'; const hw=hwBegin(); setTimeout(hw?hwNext:clearStage,900); return; }
   if(throwsLeft<=0){ state='failing'; setTimeout(failStage,700); }
 }
 // after the last ghost: a sum, then a hiragana word. A wrong answer shows the right one and brings a NEW question,
@@ -836,10 +836,10 @@ function askSum(){
   state='sum';
   let a,b; do{ a=1+(Math.random()*9|0); b=1+(Math.random()*9|0); }while(a+'+'+b===lastSum); lastSum=a+'+'+b;
   const ans=a+b, wrong=[ans-1,ans+1,ans-2,ans+2,ans-3,ans+3,ans-4,ans+4,ans+5].filter(n=>n>=2&&n<=18).sort((x,y)=>Math.abs(x-ans)-Math.abs(y-ans)).slice(0,5), ch=[ans,...wrong].sort(()=>Math.random()-.5);   // six choices
-  panel(`<h2><small>まずは たしざん！ ${prog(1)}</small><span class="sum" aria-label="${a} たす ${b} は？">${a} ＋ ${b} ＝ ？</span></h2><p id="sumMsg">こたえは どれかな？</p>
+  panel(`<h2><small>${hwLead()} たしざん！ ${prog()}</small><span class="sum" aria-label="${a} たす ${b} は？">${a} ＋ ${b} ＝ ？</span></h2><p id="sumMsg">こたえは どれかな？</p>
     <div class="btns six">${ch.map(n=>`<button class="btn num" data-n="${n}">${n}</button>`).join('')}</div>`);
   addHint(hintAdd(a,b)); saySeq(['sum',`a/shuri/v/q_${a}_${b}.m4a`]);
-  quiz('sum',()=>{ overlay.querySelector('.sum').textContent=`${a} ＋ ${b} ＝ ${ans}`; },ans,()=>askRead(askHiki),[`a/shuri/v/a_${a}_${b}.m4a`],askSum);
+  quiz('sum',()=>{ overlay.querySelector('.sum').textContent=`${a} ＋ ${b} ＝ ${ans}`; },ans,hwNext,[`a/shuri/v/a_${a}_${b}.m4a`],askSum);
 }
 // the hiragana question: a picture and its word with one letter missing (the words and pictures of おばけ ひらがな)
 const KWORDS=["りんご", "たぬき", "からす", "だるま", "めがね", "いぬ", "ねこ", "うさぎ", "くま", "さる", "ぞう", "きりん", "らいおん", "かえる", "かめ", "へび", "ふくろう", "すずめ", "はと", "にわとり", "ひよこ", "あひる", "ぶた", "うし", "うま", "ひつじ", "やぎ", "ねずみ", "りす", "きつね", "しか", "いのしし", "もぐら", "わに", "さかな", "たこ", "いか", "かに", "えび", "くじら", "いるか", "くらげ", "ひとで", "かい", "あり", "はち", "せみ", "とんぼ", "かぶとむし", "くわがた", "てんとうむし", "かたつむり", "くも", "みかん", "ぶどう", "いちご", "もも", "なし", "かき", "すいか", "くり", "さくらんぼ", "うめ", "だいこん", "にんじん", "たまねぎ", "なす", "とうもろこし", "えだまめ", "たまご", "おにぎり", "すし", "そば", "うどん", "ぱん", "もち", "だんご", "あめ", "せんべい", "なべ", "やかん", "さら", "はし", "おわん", "まないた", "れいぞうこ", "つくえ", "いす", "ほん", "えんぴつ", "けしごむ", "はさみ", "のり", "ふで", "かばん", "かさ", "くつ", "くつした", "ぼうし", "てぶくろ", "ゆかた", "きもの", "とけい", "かがみ", "くし", "はぶらし", "ふとん", "でんわ", "でんき", "まど", "いえ", "やね", "かぎ", "はしご", "ほうき", "ばけつ", "うえきばち", "はな", "き", "くさ", "たけ", "さくら", "ひまわり", "たんぽぽ", "あさがお", "きのこ", "どんぐり", "いし", "やま", "かわ", "うみ", "そら", "にじ", "たいよう", "つき", "ほし", "ゆき", "かみなり", "ゆきだるま", "くるま", "ふね", "ひこうき", "そり", "いかだ", "たいこ", "ふえ", "すず", "こま", "けんだま", "ふうせん", "つみき", "ぬいぐるみ", "なわとび", "すべりだい", "ぶらんこ", "すなば", "おに", "ろうそく", "ねぎ", "しいたけ", "ごぼう", "かぶ", "あんぱん", "おでん", "てんぷら", "やきいも", "たこやき", "わたがし", "あたま", "め", "みみ", "くち", "て", "あし", "ゆび", "ひげ", "かお", "へそ", "ほね", "はがき", "てがみ", "はこ", "つな", "ひも", "くぎ", "のこぎり", "かなづち", "ねじ", "かもめ", "つる", "わし", "たか", "おうむ", "めだか", "なまず", "ざりがに", "みのむし", "ぺんぎん", "かぜ", "もみじ"], KICONS=[{"fw": 226, "fh": 217}, {"fw": 226, "fh": 194}, {"fw": 226, "fh": 219}, {"fw": 226, "fh": 206}, {"fw": 226, "fh": 196}, {"fw": 226, "fh": 204}, {"fw": 226, "fh": 207}, {"fw": 226, "fh": 223}, {"fw": 224, "fh": 226}, {"fw": 226, "fh": 211}];
@@ -873,10 +873,10 @@ function askHiki(){
   state='hiki';
   let a,b; do{ a=2+(Math.random()*9|0); b=1+(Math.random()*(a-1)|0); }while(a+'-'+b===lastHiki); lastHiki=a+'-'+b;
   const ans=a-b, wrong=[ans-1,ans+1,ans-2,ans+2,ans-3,ans+3,ans-4,ans+4,ans+5,ans-5].filter(n=>n>=0&&n<=9).sort((x,y)=>Math.abs(x-ans)-Math.abs(y-ans)).slice(0,5), ch=[ans,...wrong].sort(()=>Math.random()-.5);
-  panel(`<h2><small>つぎは ひきざん！ ${prog(3)}</small><span class="sum" aria-label="${a} ひく ${b} は？">${a} − ${b} ＝ ？</span></h2><p id="sumMsg">こたえは どれかな？</p>
+  panel(`<h2><small>${hwLead()} ひきざん！ ${prog()}</small><span class="sum" aria-label="${a} ひく ${b} は？">${a} − ${b} ＝ ？</span></h2><p id="sumMsg">こたえは どれかな？</p>
     <div class="btns six">${ch.map(n=>`<button class="btn num" data-n="${n}">${n}</button>`).join('')}</div>`);
-  addHint(hintSub(a,b)); saySeq(['hiki',`a/shuri/h/q_${a}_${b}.m4a`]);
-  quiz('hiki',()=>{ overlay.querySelector('.sum').textContent=`${a} − ${b} ＝ ${ans}`; },ans,()=>askEng(clearStage),[`a/shuri/h/a_${a}_${b}.m4a`],askHiki);
+  addHint(hintSub(a,b)); saySeq([...(hwIdx>1?['hiki']:[]),`a/shuri/h/q_${a}_${b}.m4a`]);
+  quiz('hiki',()=>{ overlay.querySelector('.sum').textContent=`${a} − ${b} ＝ ${ans}`; },ans,hwNext,[`a/shuri/h/a_${a}_${b}.m4a`],askHiki);
 }
 // ---------- the homework after a stage (shared by おばけ しゅりけん and ブヨンパンチゲーム; the build puts it in both) ----------
 // eight questions: たしざん → はてなの たしざん → ひらがな → まねして かこう → ひきざん → はてなの ひきざん → えいご → こっき.
@@ -925,7 +925,18 @@ function bigLetter(ch,then){
   const c=ch.codePointAt(0); saySeq(c>=0x3041&&c<=0x3094?[`a/shuri/x/kl_${c.toString(16)}.m4a`]:[]);
   setTimeout(()=>{ d.remove(); then(); },2800);
 }
-const prog=n=>`<span class="prog" aria-label="4もん ちゅう ${n}もんめ">${[1,2,3,4].map(i=>i<=n?'●':'○').join('')}</span>`;
+// homework comes once in three games: 2 to 4 questions chosen at random, kept in the order たしざん → よんで えらぼう → ひきざん → えいご
+const HW_ALL=['sum','read','hiki','eng'];
+let hwList=HW_ALL.slice(), hwIdx=0;
+function hwBegin(){
+  let n=3; try{ n=(+localStorage.getItem(HW+'-n')||0)+1; localStorage.setItem(HW+'-n',String(n)); }catch(e){}
+  if(n%3) return false;
+  const k=2+(Math.random()*3|0), keep=HW_ALL.map(x=>[x,Math.random()]).sort((a,b)=>a[1]-b[1]).slice(0,k).map(x=>x[0]);
+  hwList=HW_ALL.filter(x=>keep.includes(x)); hwIdx=0; hwSave(); return true;
+}
+function hwNext(){ if(hwIdx>=hwList.length){ clearStage(); return; } ({sum:askSum,read:askRead,hiki:askHiki,eng:askEng})[hwList[hwIdx++]](hwNext); }
+const hwLead=()=>hwIdx<=1?'まずは':hwIdx>=hwList.length?'さいごは':'つぎは';
+const prog=()=>`<span class="prog" aria-label="${hwList.length}もん ちゅう ${hwIdx}もんめ">${hwList.map((_,i)=>i<hwIdx?'●':'○').join('')}</span>`;
 function quiz2(kind,right,onRight,showRight,sayRight,again){
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
@@ -1059,7 +1070,7 @@ function askEng(next){
   state='eng';
   let i; do{ i=Math.random()*ENG.length|0; }while(i===lastE); lastE=i;
   const e=ENG[i], ch=two(i,ENG,x=>x.c===e.c);
-  panel(`<h2><small>さいごは えいご！ ${prog(4)}</small></h2>
+  panel(`<h2><small>${hwLead()} えいご！ ${prog()}</small></h2>
     <div class="eq"><span class="epic" role="img" aria-label="${e.j}">${e.p}</span><span class="eja">${e.j}</span></div>
     <p id="sumMsg">「${e.j}」は えいごで どっち？</p>
     <div class="btns two">${ch.map(k=>`<button class="btn num eng" data-n="${k}"><span lang="en">${ENG[k].w}</span><small>${ENG[k].k}</small></button>`).join('')}</div>`);
@@ -1120,21 +1131,22 @@ function goodbye(){
 }
 // homework not finished: leaving and coming back starts with it, not with the game
 const HW='obs-hw';
-function hwSave(){ try{ localStorage.setItem(HW,JSON.stringify({level,t:throwsLeft,g:ghosts.map(g=>[g.set,g.id])})); }catch(e){} }
+function hwSave(){ try{ localStorage.setItem(HW,JSON.stringify({level,t:throwsLeft,g:ghosts.map(g=>[g.set,g.id]),list:hwList})); }catch(e){} }
 function hwClear(){ try{ localStorage.removeItem(HW); }catch(e){} }
 function hwResume(){ let h=null; try{ h=JSON.parse(localStorage.getItem(HW)||'null'); }catch(e){} if(!h||!(h.level>0)) return false;
+  hwList=Array.isArray(h.list)&&h.list.length?h.list.filter(x=>HW_ALL.includes(x)):HW_ALL.slice(); hwIdx=0;
   level=h.level; def=stageDef(level); throwsLeft=h.t||0; ghosts=(h.g||[]).map(([set,id])=>({set,id,alive:false})); resumePanel(); hud(); return true; }
 function resumePanel(){
   state='title';
   panel(`<h2><small>${level>LAST?'むげん '+(level-LAST):'ステージ '+level}</small>しゅくだいの つづき</h2>
-    <p>ゲームの あとの しゅくだいが、まだ おわっていないよ。<br>4もん とけたら、つぎへ すすめるよ！</p>
+    <p>ゲームの あとの しゅくだいが、まだ おわっていないよ。<br>${hwList.length}もん とけたら、つぎへ すすめるよ！</p>
     <div class="btns"><button class="btn" id="go">しゅくだいを する</button></div>`);
-  $('go').onclick=()=>{ ensureAudio(); askSum(); };
+  $('go').onclick=()=>{ ensureAudio(); hwIdx=0; hwNext(); };
 }
 function titlePanel(){
   state='title';
   panel(`<h2><small>かえってきた！</small>おばけ しゅりけん</h2>
-    <p>おばけを ぜんぶ きったら、<br>さいごに たしざん！<br>きった おばけは、モノクロで ずかんに はいるよ。</p>
+    <p>おばけを ぜんぶ きろう！<br>3かいに 1かい、しゅくだいも あるよ。<br>きった おばけは、モノクロで ずかんに はいるよ。</p>
     <div class="btns"><button class="btn" id="go">${best>1?(best>LAST?'むげん '+(best-LAST):'ステージ '+best)+' から':'はじめる'}</button>${best>1?'<button class="btn sub" id="first">さいしょから</button>':''}</div>`);
   $('go').onclick=()=>{ ensureAudio(); say('back'); fails=0; startLevel(best); };
   if($('first')) $('first').onclick=()=>{ ensureAudio(); fails=0; startLevel(1); };
