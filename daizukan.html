@@ -84,6 +84,8 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
 .card.peek canvas{width:min(170px,42vw,22vh);height:min(170px,42vw,22vh)}
 .pq{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .pq .lead{font-size:16px;color:var(--mist)}
+.pq .kind{font-size:15px;font-weight:700;color:#ffd23f;margin:0}.pq .kind .prog{margin-left:.4em;letter-spacing:.15em}
+.pq .lead.got{color:#ffd23f;font-weight:700;font-size:18px}
 .pq .sum{font-family:var(--f-pop);font-weight:400;font-size:clamp(30px,9vw,44px);letter-spacing:.04em}
 .pq .rword{display:flex;gap:6px;justify-content:center}
 .pq .kc{font-family:"Klee One","M PLUS Rounded 1c",sans-serif;font-weight:600;font-size:clamp(32px,10vw,46px);width:1.25em;height:1.25em;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.12)}
@@ -106,7 +108,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
   <div class="total"><span class="num">あつめた おばけ <b id="got">0</b>／<span id="max">600</span></span><div class="bar" role="img" id="bar"><i id="barI"></i></div></div>
   <div class="tabs" role="tablist" aria-label="ゲームで わける"></div>
   <div id="books"></div>
-  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの ブヨンさんは、なぞを といたら みられるよ</p>
+  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの ブヨンさんも、3もん といたら てに はいるよ</p>
 </main>
 
 <script>
@@ -522,10 +524,10 @@ function buyonSection(){
   const grid=sec.querySelector('.bgrid');
   BUYONS.forEach((b,i)=>{
     const st=i+1, got=hasBuyon(st), mo=monoBuyon(st), bt=document.createElement('button');
-    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（しゅりけんで みつけた。まだ モノクロ）':'まだ たおしていない ブヨンさん。なぞを といたら みられる');
+    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（しゅりけんで みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ たおしていない ブヨンさん。3もん といたら てに はいる');
     const cv0=buyonCanvas(st,360,!got&&!mo); if(mo) cv0.style.filter='grayscale(1)'; bt.appendChild(cv0);
     const lab=document.createElement('span'); if(got||mo){ lab.className='nm'; lab.textContent=b.n; } else { lab.className='q'; lab.textContent='？？？'; } bt.appendChild(lab);
-    bt.addEventListener('click',()=>{ if(got||mo){ openBuyon(st,bt,mo); say([`punch:n:${st}`]); } else peekBuyon(st,bt); });
+    bt.addEventListener('click',()=>{ if(got){ openBuyon(st,bt); say([`punch:n:${st}`]); } else peekBuyon(st,bt,mo); });
     grid.appendChild(bt);
   });
   return sec;
@@ -561,10 +563,9 @@ const picStyle=wi=>{ const m=KICONS[wi/20|0], f=wi%20, r=m.fw/m.fh;
 let lastPQ='';
 function sixAround(ans,lo,hi){ return [ans,...[1,-1,2,-2,3,-3,4,-4,5,-5].map(d=>ans+d).filter(n=>n>=lo&&n<=hi).slice(0,5)].sort(()=>Math.random()-.5); }
 // one question: たしざん, ひきざん or よんで えらぼう, like the homework after a stage
-function peekQ(){
-  const kinds=['sum','hiki','read']; let k, q;
+function peekQ(k){
+  let q;
   do{
-    k=kinds[Math.random()*3|0];
     if(k==='sum'){ const a=1+(Math.random()*9|0), b=1+(Math.random()*9|0); q={k,id:k+a+b,text:`${a} ＋ ${b} ＝ ？`,done:`${a} ＋ ${b} ＝ ${a+b}`,label:`${a} たす ${b} は？`,ans:a+b,ch:sixAround(a+b,2,18),voice:[`a/shuri/v/q_${a}_${b}.m4a`],rv:[`a/shuri/v/a_${a}_${b}.m4a`]}; }
     else if(k==='hiki'){ const a=2+(Math.random()*9|0), b=1+(Math.random()*(a-1)|0); q={k,id:k+a+b,text:`${a} − ${b} ＝ ？`,done:`${a} − ${b} ＝ ${a-b}`,label:`${a} ひく ${b} は？`,ans:a-b,ch:sixAround(a-b,0,9),voice:[`a/shuri/h/q_${a}_${b}.m4a`],rv:[`a/shuri/h/a_${a}_${b}.m4a`]}; }
     else{ let wi; do{ wi=Math.random()*KWORDS.length|0; }while([...KWORDS[wi]].length<2||[...KWORDS[wi]].length>5);
@@ -574,37 +575,46 @@ function peekQ(){
   }while(q.id===lastPQ);
   lastPQ=q.id; return q;
 }
-function peekBuyon(st,from){
+const GET=['sum','hiki','read'], GETNAME={sum:'たしざん',hiki:'ひきざん',read:'ひらがな'};
+function peekBuyon(st,from,mo=false){
   closeCard(true); cardReturn=from||cardReturn;
   const b=BUYONS[st-1], m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="card peek" role="dialog" aria-modal="true" aria-labelledby="cardName">
     <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'ブヨンパンチゲーム ステージ '+st}</div>
-    <h3 id="cardName">？？？</h3><div class="pq"></div>
+    <h3 id="cardName">${mo?'':'？？？'}</h3><div class="pq"></div>
     <div class="row"><button class="btn" id="cardClose">とじる</button></div>
   </div>`;
-  const card=m.querySelector('.card'), sil=buyonCanvas(st,520,true); sil.setAttribute('role','img'); sil.setAttribute('aria-label','まだ みえない ブヨンさん');
-  card.insertBefore(sil,m.querySelector('h3'));
+  const card=m.querySelector('.card'), sil=buyonCanvas(st,520,!mo); sil.setAttribute('role','img'); sil.setAttribute('aria-label',mo?b.n+'（モノクロ）':'まだ みえない ブヨンさん'); if(mo) sil.style.filter='grayscale(1)';
+  card.insertBefore(sil,m.querySelector('h3')); if(mo) fitName(m.querySelector('#cardName'),b.n);
   const box=m.querySelector('.pq');
+  let stepI=0;
+  const prog=()=>`<span class="prog" aria-label="3もん ちゅう ${stepI+1}もんめ">${GET.map((_,i)=>i<=stepI?'●':'○').join('')}</span>`;
   const ask=first=>{
-    const q=peekQ();
-    box.innerHTML=`<p class="lead">${first?'この ブヨンさん、みてみたい？<br>なぞを といたら みられるよ！':'あたらしい もんだいだよ'}</p>
+    const q=peekQ(GET[stepI]);
+    box.innerHTML=`<p class="lead">${first?(mo?'3もん といたら、いろが つくよ！':'この ブヨンさん、ほしい？<br>3もん といたら、てに はいるよ！'):'あたらしい もんだいだよ'}</p><p class="kind">${GETNAME[q.k]} ${prog()}</p>
       ${q.k==='read'?`<div class="rword" aria-label="${q.label}">${q.word.map(c=>`<span class="kc">${c}</span>`).join('')}</div><p class="msg">この ことばの えは どれかな？</p>`
         :`<div class="sum" aria-label="${q.label}">${q.text}</div><p class="msg">こたえは どれかな？</p>`}
       <div class="ch">${q.ch.map(n=>q.k==='read'?`<button class="pick" data-n="${n}" aria-label="${KWORDS[n]}"><span class="kpic" style="${picStyle(n)}"></span><small></small></button>`:`<button data-n="${n}">${n}</button>`).join('')}</div>`;
-    say(first?['punch:peek:q',...q.voice]:q.voice);
+    say(first&&stepI===0?[mo?'punch:get:mono':'punch:get:q',...q.voice]:q.voice);
     const btns=[...box.querySelectorAll('.ch button')], msg=box.querySelector('.msg');
     btns.forEach(bt=>bt.onclick=()=>{
       const rb=btns.find(x=>+x.dataset.n===q.ans); btns.forEach(x=>x.disabled=true); rb.disabled=false; rb.classList.add('right');
       if(q.k==='read') btns.forEach(x=>x.querySelector('small').textContent=KWORDS[+x.dataset.n]); else box.querySelector('.sum').textContent=q.done;
-      if(bt===rb){
-        msg.textContent='せいかい！'; msg.className='msg yes'; say([...q.rv,'punch:peek:ok']);
+      if(bt===rb&&stepI<GET.length-1){
+        msg.textContent='せいかい！'; msg.className='msg yes'; say([...q.rv,'punch:get:good']);
+        setTimeout(()=>{ if(cardEl===m){ stepI++; ask(true); } },2600);
+      }else if(bt===rb){
+        msg.textContent='ぜんぶ せいかい！'; msg.className='msg yes'; say([...q.rv,'punch:get:ok']);
+        // into the book, the same as a knockout in ブヨンパンチゲーム
+        try{ const c=JSON.parse(localStorage.getItem('byp-caught')||'{}')||{}; c[st]=Math.max(c[st]||0,1); localStorage.setItem('byp-caught',JSON.stringify(c)); buyC=c; }catch(e){ buyC[st]=1; }
+        gotNew=true;
         setTimeout(()=>{ if(cardEl!==m) return;
           const big=buyonCanvas(st,520,false); big.setAttribute('role','img'); big.setAttribute('aria-label',b.n); big.className='pop'; card.classList.remove('peek'); sil.replaceWith(big);
           fitName(m.querySelector('#cardName'),b.n);
-          box.innerHTML=`<p>${b.f}</p><p class="lead">まだ たおしていない ブヨンさん。<br>ブヨンパンチで たおすと、ずかんに はいるよ！</p>`;
+          box.innerHTML=`<p>${b.f}</p><p class="lead got">ずかんに はいったよ！</p>`;
           const rd=document.createElement('button'); rd.className='btn sub'; rd.textContent='よんで！'; rd.onclick=()=>say([`punch:n:${st}`,`punch:f:${st}`]);
           m.querySelector('.row').prepend(rd);
-          say([`punch:n:${st}`,`punch:f:${st}`,'punch:peek:more']);
+          say([`punch:n:${st}`,`punch:f:${st}`]);
         },1500);
       }else{
         msg.textContent='ざんねん！ ちがう もんだいに ちょうせん！'; msg.className='msg no'; say(['punch:peek:ng']);
@@ -672,9 +682,11 @@ function openCard(set,id,from,mo=false){
   document.body.appendChild(m); cardEl=m; $('main').inert=true;
   m.querySelector('#cardClose').focus({preventScroll:true});
 }
+let gotNew=false;
 function closeCard(keepReturn){
   if(!cardEl) return;
   cardEl.remove(); cardEl=null; $('main').inert=false; vstop();
+  if(gotNew){ gotNew=false; const y=scrollY; render(); scrollTo(0,y); }
   if(!keepReturn){ if(cardReturn&&document.contains(cardReturn)) cardReturn.focus({preventScroll:true}); cardReturn=null; }
 }
 addEventListener('keydown',e=>{ if(!cardEl) return; if(e.key==='Escape') closeCard(); if(e.key==='ArrowRight') cardEl.querySelector('#cardNext')?.click(); if(e.key==='ArrowLeft') cardEl.querySelector('#cardPrev')?.click(); });
