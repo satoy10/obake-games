@@ -397,7 +397,7 @@ function askSum(){
   addHint(hintAdd(a,b)); saySeq(['sum',`a/shuri/v/q_${a}_${b}.m4a`]);
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!=='sum') return;
+    if(state!=='sum'||qEarly()) return;
     const msg=$('sumMsg'), right=btns.find(x=>+x.dataset.n===ans);
     btns.forEach(x=>x.disabled=true); right.disabled=false; right.classList.add('right');
     overlay.querySelector('.sum').textContent=`${a} ＋ ${b} ＝ ${ans}`;
@@ -442,7 +442,7 @@ function askKana(next){
   addHint(hintKana(ans)); saySeq(['kana']);
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!=='kana') return;
+    if(state!=='kana'||qEarly()) return;
     const msg=$('sumMsg'), right=btns.find(x=>x.dataset.n===ans);
     btns.forEach(x=>x.disabled=true); right.disabled=false; right.classList.add('right'); overlay.querySelector('.kword').innerHTML=word(true);
     if(bt===right){ state='kanaed'; msg.textContent='せいかい！'; msg.className='yes'; if(ok()){ const tt=ac.currentTime; tone(1047,tt,.18,'sine',.12); tone(1568,tt+.14,.4,'sine',.12); } saySeq([`a/kana/w/w_${wi}.m4a`]); setTimeout(()=>bigLetter(ans,next),1900); }
@@ -461,7 +461,7 @@ function askHiki(){
   addHint(hintSub(a,b)); saySeq([...(hwIdx>1?['hiki']:[]),`a/shuri/h/q_${a}_${b}.m4a`]);
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!=='hiki') return;
+    if(state!=='hiki'||qEarly()) return;
     const msg=$('sumMsg'), right=btns.find(x=>+x.dataset.n===ans);
     btns.forEach(x=>x.disabled=true); right.disabled=false; right.classList.add('right');
     overlay.querySelector('.sum').textContent=`${a} − ${b} ＝ ${ans}`;
@@ -480,6 +480,9 @@ function recordBuyon(){
 // eight questions: たしざん → はてなの たしざん → ひらがな → まねして かこう → ひきざん → はてなの ひきざん → えいご → こっき.
 // Here are the three new ones. Six choices; a wrong answer shows the right one and brings a NEW question of the same kind.
 // ---------- hints: a ヒント button under each question; pressing it shows a picture to count, or the kana row ----------
+// a new question ignores taps for a moment: a second tap meant for the last question must not answer this one (2026-12-25)
+let qOpenAt=0;
+const qEarly=()=>performance.now()-qOpenAt<800;
 function addHint(html,onShow){
   const p=overlay.querySelector('.panel'); if(!p) return;
   const b=document.createElement('button'); b.className='btn sub hintbtn'; b.textContent='💡 ヒント';
@@ -538,7 +541,7 @@ const prog=()=>`<span class="prog" aria-label="${hwList.length}もん ちゅう 
 function quiz2(kind,right,onRight,showRight,sayRight,again){
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!==kind) return;
+    if(state!==kind||qEarly()) return;
     const msg=$('sumMsg'), rb=btns.find(x=>x.dataset.n===String(right));
     btns.forEach(x=>x.disabled=true); rb.disabled=false; rb.classList.add('right'); showRight();
     if(bt===rb){
@@ -707,7 +710,7 @@ function clearStage(){
   if(unlock) toolIcon(overlay.querySelector('.newtool canvas'),unlock.id);
   $('next').onclick=()=>startLevel(level+1); $('again').onclick=()=>startLevel(level);
 }
-function panel(html){ const p=document.createElement('div'); p.className='panel'; p.setAttribute('role','dialog'); p.innerHTML=html; overlay.innerHTML=''; overlay.appendChild(p); p.querySelector('button')?.focus({preventScroll:true}); }
+function panel(html){ qOpenAt=performance.now(); const p=document.createElement('div'); p.className='panel'; p.setAttribute('role','dialog'); p.innerHTML=html; overlay.innerHTML=''; overlay.appendChild(p); p.querySelector('button')?.focus({preventScroll:true}); }
 // homework not finished: leaving and coming back starts with it, not with the game
 const HW='byp-hw';
 function hwSave(){ try{ localStorage.setItem(HW,JSON.stringify({level,fresh:freshBuyon,list:hwList})); }catch(e){} }

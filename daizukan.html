@@ -739,8 +739,10 @@ function getCard(o,from){
         :`<div class="sum" aria-label="${q.label}">${q.text}</div><p class="msg">こたえは どれかな？</p>`}
       <div class="ch">${q.ch.map(n=>q.k==='read'?`<button class="pick" data-n="${n}" aria-label="${KWORDS[n]}"><span class="kpic" style="${picStyle(n)}"></span><small></small></button>`:`<button data-n="${n}">${n}</button>`).join('')}</div>`;
     say(first&&stepI===0?[mo?o.v.mono:o.v.q,...q.voice]:q.voice);
-    const btns=[...box.querySelectorAll('.ch button')], msg=box.querySelector('.msg');
+    const btns=[...box.querySelectorAll('.ch button')], msg=box.querySelector('.msg'), shown=performance.now();
+    let answered=false;
     btns.forEach(bt=>bt.onclick=()=>{
+      if(answered||performance.now()-shown<800) return; answered=true;
       const rb=btns.find(x=>+x.dataset.n===q.ans); btns.forEach(x=>x.disabled=true); rb.disabled=false; rb.classList.add('right');
       if(q.k==='read') btns.forEach(x=>x.querySelector('small').textContent=KWORDS[+x.dataset.n]); else box.querySelector('.sum').textContent=q.done;
       if(bt===rb&&stepI<GET.length-1){

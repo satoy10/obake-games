@@ -960,7 +960,7 @@ let lastSum='', lastWord=-1;
 function quiz(kind,html,right,onRight,sayRight,again){
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!==kind) return;
+    if(state!==kind||qEarly()) return;
     const msg=$('sumMsg'), rb=btns.find(x=>x.dataset.n===String(right));
     btns.forEach(x=>x.disabled=true); rb.disabled=false; rb.classList.add('right'); html();
     if(bt===rb){
@@ -1023,6 +1023,9 @@ function askHiki(){
 // eight questions: たしざん → はてなの たしざん → ひらがな → まねして かこう → ひきざん → はてなの ひきざん → えいご → こっき.
 // Here are the three new ones. Six choices; a wrong answer shows the right one and brings a NEW question of the same kind.
 // ---------- hints: a ヒント button under each question; pressing it shows a picture to count, or the kana row ----------
+// a new question ignores taps for a moment: a second tap meant for the last question must not answer this one (2026-12-25)
+let qOpenAt=0;
+const qEarly=()=>performance.now()-qOpenAt<800;
 function addHint(html,onShow){
   const p=overlay.querySelector('.panel'); if(!p) return;
   const b=document.createElement('button'); b.className='btn sub hintbtn'; b.textContent='💡 ヒント';
@@ -1081,7 +1084,7 @@ const prog=()=>`<span class="prog" aria-label="${hwList.length}もん ちゅう 
 function quiz2(kind,right,onRight,showRight,sayRight,again){
   const btns=[...overlay.querySelectorAll('.num')];
   btns.forEach(bt=>bt.onclick=()=>{
-    if(state!==kind) return;
+    if(state!==kind||qEarly()) return;
     const msg=$('sumMsg'), rb=btns.find(x=>x.dataset.n===String(right));
     btns.forEach(x=>x.disabled=true); rb.disabled=false; rb.classList.add('right'); showRight();
     if(bt===rb){
@@ -1260,7 +1263,7 @@ function failStage(){
   if($('skip')) $('skip').onclick=()=>{ fails=0; best=Math.max(best,level+1); save(); startLevel(level+1); };
 }
 const overlay=$('overlay');
-function panel(html){ const p=document.createElement('div'); p.className='panel'; p.setAttribute('role','dialog'); p.innerHTML=html; overlay.innerHTML=''; overlay.appendChild(p); p.querySelector('button')?.focus({preventScroll:true}); }
+function panel(html){ qOpenAt=performance.now(); const p=document.createElement('div'); p.className='panel'; p.setAttribute('role','dialog'); p.innerHTML=html; overlay.innerHTML=''; overlay.appendChild(p); p.querySelector('button')?.focus({preventScroll:true}); }
 // おばけ しゅりけん is over: the ghosts went home. Only a goodbye and the way back to the other games.
 function goodbye(){
   state='title';
