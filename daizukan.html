@@ -56,6 +56,11 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
 .bgrid .nm{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:var(--f-pop);font-weight:400;font-size:clamp(11px,2.4vw,17px);color:var(--cream);text-shadow:0 2px 0 #2a1440;white-space:nowrap}
 .bgrid .q{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#c4b8ec;font-family:var(--f-pop);font-weight:400;font-size:clamp(11px,2.4vw,17px)}
 .bgrid button:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+/* hold a ブヨンさん not knocked out yet: its colours show while the finger stays on it */
+.bgrid button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.bgrid canvas.peekc{opacity:0;transition:opacity .12s}
+.bgrid button.peeking canvas.peekc{opacity:1}
+.bgrid button.peeking{background:rgba(255,210,63,.16)}
 .grid button.mono{background:rgba(255,255,255,.1)}
 .grid button.mono .gs i{filter:grayscale(1)}
 .gs{position:relative;display:block;width:100%;height:0;padding-bottom:100%}
@@ -108,7 +113,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
   <div class="total"><span class="num">あつめた おばけ <b id="got">0</b>／<span id="max">600</span></span><div class="bar" role="img" id="bar"><i id="barI"></i></div></div>
   <div class="tabs" role="tablist" aria-label="ゲームで わける"></div>
   <div id="books"></div>
-  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ</p>
+  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ</p>
 </main>
 
 <script>
@@ -782,6 +787,17 @@ function buyonCanvas(n,px,dark){
   if(dark){ const g=c.getContext('2d'); g.globalCompositeOperation='source-in'; g.fillStyle='#6a58b0'; g.fillRect(0,0,px,px); g.globalCompositeOperation='source-over'; }
   return c;
 }
+// press and hold a ブヨンさん not knocked out yet: its real colours show only while held (the book does not count it)
+function holdPeek(bt,st){
+  let tm=0, x0=0, y0=0;
+  const show=()=>{ tm=0; if(!bt._pc){ bt._pc=buyonCanvas(st,360,false); bt._pc.className='peekc'; bt.insertBefore(bt._pc,bt.querySelector('span')); }
+    bt._held=true; bt.classList.add('peeking'); },
+    end=()=>{ if(tm){ clearTimeout(tm); tm=0; } bt.classList.remove('peeking'); };
+  bt.addEventListener('pointerdown',e=>{ if(e.button>0) return; x0=e.clientX; y0=e.clientY; bt._held=false; end(); tm=setTimeout(show,400); });
+  bt.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>12) end(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>bt.addEventListener(k,end));
+  bt.addEventListener('contextmenu',e=>e.preventDefault());
+}
 function buyonSection(){
   const n=BUYONS.filter((b,i)=>hasBuyon(i+1)).length, sec=document.createElement('section');
   sec.innerHTML=`<h2>ブヨンさん <span>${n}／${BUYONS.length}</span></h2><div class="bgrid"></div>`;
@@ -791,7 +807,8 @@ function buyonSection(){
     bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（しゅりけんで みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ たおしていない ブヨンさん。3もん といたら てに はいる');
     const cv0=buyonCanvas(st,360,!got&&!mo); if(mo) cv0.style.filter='grayscale(1)'; bt.appendChild(cv0);
     const lab=document.createElement('span'); if(got||mo){ lab.className='nm'; lab.textContent=b.n; } else { lab.className='q'; lab.textContent='？？？'; } bt.appendChild(lab);
-    bt.addEventListener('click',()=>{ if(got){ openBuyon(st,bt); say([`punch:n:${st}`]); } else peekBuyon(st,bt,mo); });
+    if(!got) holdPeek(bt,st);
+    bt.addEventListener('click',e=>{ if(bt._held){ bt._held=false; e.preventDefault(); return; } if(got){ openBuyon(st,bt); say([`punch:n:${st}`]); } else peekBuyon(st,bt,mo); });
     grid.appendChild(bt);
   });
   return sec;
