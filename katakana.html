@@ -355,7 +355,17 @@ let ac=null, soundOn=true, musicOn=true;
 try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
 const silentEl=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); silentEl.loop=true; silentEl.setAttribute('playsinline','');
 let unlocked=false;
+// iPad: after the screen sleeps, another app, a call, a notice or Siri, the sound can stay stuck until the app is closed.
+// So a stuck sound is thrown away and made anew at the next touch (and always after the page was away for a while).
+let acStale=false, acTm=0, acT=-1, acW=0, acHid=0;
+function acBad(){ if(acStale||ac.state==='closed'||ac.state==='interrupted') return true;
+  if(ac.state==='running'){ const w=performance.now(), t=ac.currentTime; if(t===acT&&w-acW>400) return true; if(t!==acT){ acT=t; acW=w; } } return false; }
+function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ a.close(); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; vchain=Promise.resolve(); vpend=0; master=null; musicGain=null; noiseBuf=null; nextT=0; unlocked=false; }
+function acWake(){ if(!ac) return; if(acBad()) acRenew(); if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state!=='running'){ const a=ac; a.resume().catch(()=>{}); clearTimeout(acTm); acTm=setTimeout(()=>{ if(ac===a&&a.state!=='running') acStale=true; },900); } }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ acHid=performance.now(); try{ speechSynthesis.cancel(); }catch(e){} } else if(ac&&performance.now()-acHid>1500) acStale=true; });
+addEventListener('pageshow',e=>{ if(e.persisted&&ac) acStale=true; });
 function ensureAudio(){
+  if(ac) acWake();
   if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
   if(!ac) return;
   if(ac.state!=='running') ac.resume().catch(()=>{});
@@ -468,8 +478,8 @@ function playOne(k,tok){
     if(!buf){ if(VTEXT[k]) speak(VTEXT[k],.85,true); return res(); }
     const src=ac.createBufferSource(); src.buffer=buf; src.connect(out());
     if(musicGain) musicGain.gain.setTargetAtTime(.25,ac.currentTime,.05);
-    src.onended=()=>{ if(vnode===src){ vnode=null; if(musicGain) musicGain.gain.setTargetAtTime(1,ac.currentTime,.25); } res(); };
-    vnode=src; src.start();
+    src.onended=()=>{ if(vnode===src){ vnode=null; if(musicGain&&ac) musicGain.gain.setTargetAtTime(1,ac.currentTime,.25); } res(); };
+    vnode=src; src.start(); setTimeout(src.onended,(buf.duration+1.5)*1000);
   }));
 }
 const sayQ=()=>Q&&sayK([NAZO?`z:${Q.idx}`:TOKE?'tq':KANA?`w:${Q.idx}`:`q:${Q.a}:${Q.b}`]);

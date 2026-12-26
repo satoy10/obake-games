@@ -146,7 +146,16 @@ function save(){ try{ localStorage.setItem('byp-stage',best); localStorage.setIt
 // ---------- sound ----------
 let ac=null; const vbuf={};
 try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-function ensureAudio(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state!=='running') ac.resume().catch(()=>{}); }
+// iPad: after the screen sleeps, another app, a call, a notice or Siri, the sound can stay stuck until the app is closed.
+// So a stuck sound is thrown away and made anew at the next touch (and always after the page was away for a while).
+let acStale=false, acTm=0, acT=-1, acW=0, acHid=0;
+function acBad(){ if(acStale||ac.state==='closed'||ac.state==='interrupted') return true;
+  if(ac.state==='running'){ const w=performance.now(), t=ac.currentTime; if(t===acT&&w-acW>400) return true; if(t!==acT){ acT=t; acW=w; } } return false; }
+function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ a.close(); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; }
+function acWake(){ if(!ac) return; if(acBad()) acRenew(); if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state!=='running'){ const a=ac; a.resume().catch(()=>{}); clearTimeout(acTm); acTm=setTimeout(()=>{ if(ac===a&&a.state!=='running') acStale=true; },900); } }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ acHid=performance.now(); try{ speechSynthesis.cancel(); }catch(e){} } else if(ac&&performance.now()-acHid>1500) acStale=true; });
+addEventListener('pageshow',e=>{ if(e.persisted&&ac) acStale=true; });
+function ensureAudio(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return; } acWake(); }
 function tone(f,t,d,type,vol,f2){ const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+d+.02); }
 function noise(t,d,vol,freq,type){ const n=ac.createBuffer(1,Math.max(1,ac.sampleRate*d|0),ac.sampleRate), c=n.getChannelData(0); for(let i=0;i<c.length;i++) c[i]=Math.random()*2-1; const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=n; f.type=type; f.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); }
 const ok=()=>soundOn&&ac;
@@ -168,6 +177,7 @@ const sfx={
   rumble(){ if(!ok()) return; const t=ac.currentTime; noise(t,1.4,.6,180,'lowpass'); tone(45,t,1.4,'sawtooth',.18,30); },
   yes(){ if(!ok()) return; const t=ac.currentTime; tone(1047,t,.18,'sine',.12); tone(1568,t+.14,.4,'sine',.12); },
 };
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(ac) ensureAudio(); },{passive:true,capture:true}));
 let vtok=0, vnode=null;
 function vload(k){
   if(vbuf[k]) return vbuf[k];
@@ -179,7 +189,7 @@ async function saySeq(keys){
   const tok=++vtok; if(vnode){ try{ vnode.stop(); }catch(e){} vnode=null; }
   for(const k of keys){
     const b=await vload(k); if(tok!==vtok) return; if(!b) continue;
-    await new Promise(res=>{ const n=ac.createBufferSource(); n.buffer=b; n.connect(ac.destination); n.onended=res; vnode=n; n.start(); });
+    await new Promise(res=>{ const n=ac.createBufferSource(); n.buffer=b; n.connect(ac.destination); n.onended=res; vnode=n; n.start(); setTimeout(res,(b.duration+1.5)*1000); });
     if(tok!==vtok) return;
   }
 }
