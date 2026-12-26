@@ -39,6 +39,11 @@ h1{margin:0;text-align:center;font-family:var(--f-pop);font-weight:400;font-size
 .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .tabs button{font-family:var(--f-round);font-weight:800;font-size:15px;border:0;border-radius:99px;padding:9px 16px;background:rgba(255,255,255,.08);color:var(--mist);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--pumpkin);color:#3a1600}
+/* jump to the newest ブヨンさん, at the end of the book, and back up */
+.jump{display:flex;justify-content:center;margin-top:-4px}
+.jump button{font-family:var(--f-round);font-weight:800;font-size:15px;border:0;border-radius:99px;padding:9px 18px;background:#ffd23f;color:#3a1600;cursor:pointer}
+.jump button:focus-visible,.tabs button:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+.jump.bottom{margin:14px 0 4px}
 section h2{margin:6px 0 8px;font-family:var(--f-pop);font-weight:400;font-size:22px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:var(--mist)}
 .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
@@ -112,6 +117,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
   <h1>おばけだいずかん</h1>
   <div class="total"><span class="num">あつめた おばけ <b id="got">0</b>／<span id="max">600</span></span><div class="bar" role="img" id="bar"><i id="barI"></i></div></div>
   <div class="tabs" role="tablist" aria-label="ゲームで わける"></div>
+  <div class="jump"><button type="button" id="toNewest">ブヨンさんの さいしんへ ↓</button></div>
   <div id="books"></div>
   <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ</p>
 </main>
@@ -811,6 +817,8 @@ function buyonSection(){
     bt.addEventListener('click',e=>{ if(bt._held){ bt._held=false; e.preventDefault(); return; } if(got){ openBuyon(st,bt); say([`punch:n:${st}`]); } else peekBuyon(st,bt,mo); });
     grid.appendChild(bt);
   });
+  const up=document.createElement('div'); up.className='jump bottom'; up.innerHTML='<button type="button">↑ いちばん うえへ</button>';
+  up.firstChild.addEventListener('click',()=>{ scrollTo(0,0); $('toNewest').focus({preventScroll:true}); }); sec.appendChild(up);
   return sec;
 }
 function openBuyon(st,from,mo=false){
@@ -936,6 +944,9 @@ function render(){
     const b=document.createElement('button'); b.setAttribute('role','tab'); b.setAttribute('aria-selected',tab===id); b.textContent=label;
     b.addEventListener('click',()=>{ tab=id; render(); }); tabs.appendChild(b);
   });
+  $('toNewest').onclick=()=>{ if(tab!=='buyon'&&tab!=='all'){ tab='buyon'; render(); }
+    const bs=document.querySelectorAll('.bgrid button'), last=bs[bs.length-1]; if(!last) return;
+    last.scrollIntoView({block:'center'}); last.focus({preventScroll:true}); };
   const books=$('books'); books.innerHTML='';
   SETS.filter(s=>tab==='all'||tab===s.id).forEach(s=>{
     const n=s.ghosts.filter((g,i)=>has(s.id,i)).length, sec=document.createElement('section');
