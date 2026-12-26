@@ -167,7 +167,7 @@ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e
 let acStale=false, acTm=0, acT=-1, acW=0, acHid=0;
 function acBad(){ if(acStale||ac.state==='closed'||ac.state==='interrupted') return true;
   if(ac.state==='running'){ const w=performance.now(), t=ac.currentTime; if(t===acT&&w-acW>400) return true; if(t!==acT){ acT=t; acW=w; } } return false; }
-function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ a.close(); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; }
+function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ const pc=a.close(); if(pc&&pc.catch) pc.catch(()=>{}); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; }
 function acWake(){ if(!ac) return; if(acBad()) acRenew(); if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state!=='running'){ const a=ac; a.resume().catch(()=>{}); clearTimeout(acTm); acTm=setTimeout(()=>{ if(ac===a&&a.state!=='running') acStale=true; },900); } }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ acHid=performance.now(); try{ speechSynthesis.cancel(); }catch(e){} } else if(ac&&performance.now()-acHid>1500) acStale=true; });
 addEventListener('pageshow',e=>{ if(e.persisted&&ac) acStale=true; });
@@ -819,7 +819,7 @@ function buyonSection(){
   const grid=sec.querySelector('.bgrid');
   BUYONS.forEach((b,i)=>{
     const st=i+1, got=hasBuyon(st), mo=monoBuyon(st), bt=document.createElement('button');
-    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（しゅりけんで みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ たおしていない ブヨンさん。3もん といたら てに はいる');
+    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ たおしていない ブヨンさん。3もん といたら てに はいる');
     const cv0=buyonCanvas(st,360,!got&&!mo); if(mo) cv0.style.filter='grayscale(1)'; bt.appendChild(cv0);
     const lab=document.createElement('span'); if(got||mo){ lab.className='nm'; lab.textContent=b.n; } else { lab.className='q'; lab.textContent='？？？'; } bt.appendChild(lab);
     if(!got) holdPeek(bt,st);
@@ -842,7 +842,7 @@ function openBuyon(st,from,mo=false){
   </div>`;
   const big=buyonCanvas(st,520,false); big.setAttribute('role','img'); big.setAttribute('aria-label',b.n);
   m.querySelector('.card').insertBefore(big,m.querySelector('h3'));
-  fitName(m.querySelector('#cardName'),b.n); m.querySelector('#cardFeat').textContent=mo?'しゅりけんで みつけた ブヨンさん。ブヨンパンチゲームで たおすと、いろが つくよ！':b.f;
+  fitName(m.querySelector('#cardName'),b.n); m.querySelector('#cardFeat').textContent=mo?'みつけた ブヨンさん。ブヨンパンチゲームで たおすと、いろが つくよ！':b.f;
   m.querySelector('.count').textContent=buyC[st]>0?`やっつけた かず　${buyC[st]}かい`:''; if(mo) big.style.filter='grayscale(1)';
   m.addEventListener('click',e=>{ if(e.target===m) closeCard(); });
   m.querySelector('#cardClose').addEventListener('click',()=>closeCard());

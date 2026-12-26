@@ -151,7 +151,7 @@ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e
 let acStale=false, acTm=0, acT=-1, acW=0, acHid=0;
 function acBad(){ if(acStale||ac.state==='closed'||ac.state==='interrupted') return true;
   if(ac.state==='running'){ const w=performance.now(), t=ac.currentTime; if(t===acT&&w-acW>400) return true; if(t!==acT){ acT=t; acW=w; } } return false; }
-function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ a.close(); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; }
+function acRenew(){ const a=ac; ac=null; acStale=false; acT=-1; try{ const pc=a.close(); if(pc&&pc.catch) pc.catch(()=>{}); }catch(e){} for(const k in vbuf) delete vbuf[k]; vtok++; vnode=null; }
 function acWake(){ if(!ac) return; if(acBad()) acRenew(); if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state!=='running'){ const a=ac; a.resume().catch(()=>{}); clearTimeout(acTm); acTm=setTimeout(()=>{ if(ac===a&&a.state!=='running') acStale=true; },900); } }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ acHid=performance.now(); try{ speechSynthesis.cancel(); }catch(e){} } else if(ac&&performance.now()-acHid>1500) acStale=true; });
 addEventListener('pageshow',e=>{ if(e.persisted&&ac) acStale=true; });
