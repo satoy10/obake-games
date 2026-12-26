@@ -167,6 +167,6 @@ addEventListener('keydown',e=>{ if(bk&&e.key==='Escape') closeBk(); });
 // coming back with the back button: count again
 addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
 // the ブヨンさん in the big book, on the ブヨンパンチゲーム card
-(()=>{ const N=1370; let c={}, best=1; try{ c=JSON.parse(localStorage.getItem('byp-caught')||'{}')||{}; best=+localStorage.getItem('byp-stage')||1; }catch(e){}
+(()=>{ const N=1570; let c={}, best=1; try{ c=JSON.parse(localStorage.getItem('byp-caught')||'{}')||{}; best=+localStorage.getItem('byp-stage')||1; }catch(e){}
   let n=0; for(let i=1;i<=N;i++) if(c[i]>0||(i<=70&&i<best)) n++; const el=document.getElementById('bnum'); if(el) el.textContent=`ずかんの ブヨンさん ${n}／${N}`; })();
 </script>
