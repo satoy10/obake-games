@@ -62,7 +62,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
 .bgrid .q{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#c4b8ec;font-family:var(--f-pop);font-weight:400;font-size:clamp(11px,2.4vw,17px)}
 .bgrid button:focus-visible{outline:3px solid var(--star);outline-offset:2px}
 /* hold a ブヨンさん not knocked out yet: its colours show while the finger stays on it */
-.bgrid button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.grid button,.bgrid button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .bgrid canvas.peekc{opacity:0;transition:opacity .12s}
 .bgrid button.peeking canvas.peekc{opacity:1}
 .bgrid button.peeking{background:rgba(255,210,63,.16)}
@@ -991,9 +991,9 @@ function buyonCanvas(n,px,dark){
   return c;
 }
 // press and hold a ブヨンさん not knocked out yet: a card with its real colours and two ways to get it
-function holdPeek(bt,st,mo,got){
+function holdPeek(bt,onHold){
   let tm=0, x0=0, y0=0;
-  const show=()=>{ tm=0; bt._held=true; chooseBuyon(st,bt,mo,got); },
+  const show=()=>{ tm=0; bt._held=true; onHold(); },
     end=()=>{ if(tm){ clearTimeout(tm); tm=0; } bt.classList.remove('peeking'); };
   bt.addEventListener('pointerdown',e=>{ if(e.button>0) return; x0=e.clientX; y0=e.clientY; bt._held=false; end(); tm=setTimeout(show,400); });
   bt.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>12) end(); });
@@ -1016,7 +1016,7 @@ function buyonSection(){
     // drawn only near the screen (3270 canvases at once is too much for an iPad), and let go again far away
     bt._mk=()=>{ const c=buyonCanvas(st,360,!got&&!mo); if(mo) c.style.filter='grayscale(1)'; return c; }; lazyIO().observe(bt);
     const lab=document.createElement('span'); if(got||mo){ lab.className='nm'; lab.textContent=b.n; } else { lab.className='q'; lab.textContent='？？？'; } bt.appendChild(lab);
-    holdPeek(bt,st,mo,got);
+    holdPeek(bt,()=>chooseBuyon(st,bt,mo,got));
     bt.addEventListener('click',e=>{ if(bt._held){ bt._held=false; e.preventDefault(); return; } if(got){ openBuyon(st,bt); say([`punch:n:${st}`]); } else peekBuyon(st,bt,mo); });
     grid.appendChild(bt);
   });
@@ -1029,14 +1029,14 @@ function openBuyon(st,from,mo=false){
   const b=BUYONS[st-1], list=BUYONS.map((x,i)=>i+1).filter(hasBuyon), pos=list.indexOf(st);
   const m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="cardName">
-    <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'ブヨンパンチゲーム ステージ '+st}</div>
+    <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'パンチ ステージ '+st}</div>
     <h3 id="cardName"></h3><p id="cardFeat"></p><p class="count"></p>
     <div class="row"><button class="btn sub" id="cardRead">よんで！</button><button class="btn" id="cardClose">とじる</button></div>
     ${!mo&&list.length>1?'<button class="nav prev" id="cardPrev" aria-label="まえの ブヨンさん">‹</button><button class="nav next" id="cardNext" aria-label="つぎの ブヨンさん">›</button>':''}
   </div>`;
   const big=buyonCanvas(st,520,false); big.setAttribute('role','img'); big.setAttribute('aria-label',b.n);
   m.querySelector('.card').insertBefore(big,m.querySelector('h3'));
-  fitName(m.querySelector('#cardName'),b.n); m.querySelector('#cardFeat').textContent=mo?'みつけた ブヨンさん。ブヨンパンチゲームで たおすと、いろが つくよ！':b.f;
+  fitName(m.querySelector('#cardName'),b.n); m.querySelector('#cardFeat').textContent=mo?'みつけた ブヨンさん。パンチゲームで たおすと、いろが つくよ！':b.f;
   m.querySelector('.count').textContent=buyC[st]>0?`やっつけた かず　${buyC[st]}かい`:''; if(mo) big.style.filter='grayscale(1)';
   m.addEventListener('click',e=>{ if(e.target===m) closeCard(); });
   m.querySelector('#cardClose').addEventListener('click',()=>closeCard());
@@ -1126,10 +1126,10 @@ function chooseBuyon(st,from,mo=false,got=false){
   closeCard(true); cardReturn=from||cardReturn;
   const b=BUYONS[st-1], m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="card choose" role="dialog" aria-modal="true" aria-labelledby="cardName">
-    <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'ブヨンパンチゲーム ステージ '+st}</div>
+    <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'パンチ ステージ '+st}</div>
     <h3 id="cardName">${mo||got?'':'？？？'}</h3><p class="how2">${got?'もういちど たたかう？':'どうやって ゲットする？'}</p>
-    <div class="ways">${got?`<button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>ブヨンパンチで あそぶ<small>やっつけて、3もん とく</small></button></div>`:`<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>3もん とく</small></button>
-      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>ブヨンパンチで ゲット<small>やっつけて、3もん とく</small></button></div>`}
+    <div class="ways">${got?`<button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで あそぶ<small>やっつけて、3もん とく</small></button></div>`:`<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>3もん とく</small></button>
+      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ゲット<small>やっつけて、3もん とく</small></button></div>`}
     <div class="row"><button class="btn sub" id="cardClose">とじる</button></div>
   </div>`;
   const big=buyonCanvas(st,520,false); big.setAttribute('role','img'); big.setAttribute('aria-label',mo||got?b.n:'まだ ずかんに いない ブヨンさん'); big.className='pop';
@@ -1141,9 +1141,29 @@ function chooseBuyon(st,from,mo=false,got=false){
   document.body.appendChild(m); cardEl=m; $('main').inert=true;
   (m.querySelector('#wayHw')||m.querySelector('#wayPunch')).focus({preventScroll:true});
 }
+// press and hold a ghost: play with it in the punch game (or, not caught yet, answer three questions)
+function chooseGhost(set,id,from,mo=false,got=false){
+  closeCard(true); cardReturn=from||cardReturn;
+  const S=SETS.find(x=>x.id===set), g=S.ghosts[id], m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="card choose" role="dialog" aria-modal="true" aria-labelledby="cardName">
+    <div class="no">${S.name} No.${String(id+1).padStart(3,'0')}</div><div class="rare">${stars(g.r)}${g.r===3?' レア！':''}</div>
+    <h3 id="cardName">${got||mo?'':'？？？'}</h3><p class="how2">${got?'もういちど たたかう？':'どうやって ゲットする？'}</p>
+    <div class="ways">${got?'':'<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>3もん とく</small></button>'}
+      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ${got?'あそぶ':'ゲット'}<small>やっつけて、3もん とく</small></button></div>
+    <div class="row"><button class="btn sub" id="cardClose">とじる</button></div>
+  </div>`;
+  const big=ghostCanvas(set,id,!got&&!mo,520); big.setAttribute('role','img'); big.setAttribute('aria-label',got||mo?g.n:'まだ みつけていない おばけ'); if(mo) big.style.filter='grayscale(1)'; big.className='pop';
+  m.querySelector('.card').insertBefore(big,m.querySelector('h3')); if(got||mo) fitName(m.querySelector('#cardName'),g.n);
+  m.addEventListener('click',e=>{ if(e.target===m) closeCard(); });
+  m.querySelector('#cardClose').addEventListener('click',()=>closeCard());
+  m.querySelector('#wayHw')?.addEventListener('click',()=>peekGhost(set,id,from,mo));
+  m.querySelector('#wayPunch').addEventListener('click',()=>{ location.href=`punch.html?ghost=${set}-${id}`; });
+  document.body.appendChild(m); cardEl=m; $('main').inert=true;
+  (m.querySelector('#wayHw')||m.querySelector('#wayPunch')).focus({preventScroll:true});
+}
 function peekBuyon(st,from,mo=false){
   const b=BUYONS[st-1];
-  getCard({no:`ブヨンさん No.${String(st).padStart(2,'0')}`, rare:st%5===0?'★★★ ボス！':'ブヨンパンチゲーム ステージ '+st, name:b.n, feat:b.f, mono:mo, who:'ブヨンさん',
+  getCard({no:`ブヨンさん No.${String(st).padStart(2,'0')}`, rare:st%5===0?'★★★ ボス！':'パンチ ステージ '+st, name:b.n, feat:b.f, mono:mo, who:'ブヨンさん',
     pic:dark=>buyonCanvas(st,520,dark), v:{q:'punch:get:q',mono:'punch:get:mono',ok:'punch:get:ok'}, nameV:[`punch:n:${st}`,`punch:f:${st}`],
     // into the book, the same as a knockout in ブヨンパンチゲーム
     record(){ try{ const c=JSON.parse(localStorage.getItem('byp-caught')||'{}')||{}; c[st]=Math.max(c[st]||0,1); localStorage.setItem('byp-caught',JSON.stringify(c)); buyC=c; }catch(e){ buyC[st]=1; } }},from);
@@ -1179,7 +1199,8 @@ function render(){
       const got=has(s.id,i), mo=isMono(s.id,i), b=document.createElement('button');
       b.className=(got?'on':mo?'mono':'')+(g.r===3?' r3':''); b.setAttribute('aria-label',got?g.n:mo?g.n+'（しゅりけんで みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ みつけていない おばけ。3もん といたら てに はいる');
       b.appendChild(ghostSprite(s.id,i,!got&&!mo));
-      b.addEventListener('click',()=>{ if(got){ openCard(s.id,i,b); say([`${s.id}:n:${i}`]); } else peekGhost(s.id,i,b,mo); });
+      b.dataset.g=s.id+'-'+i; holdPeek(b,()=>chooseGhost(s.id,i,b,mo,got));
+      b.addEventListener('click',e=>{ if(b._held){ b._held=false; e.preventDefault(); return; } if(got){ openCard(s.id,i,b); say([`${s.id}:n:${i}`]); } else peekGhost(s.id,i,b,mo); });
       grid.appendChild(b);
     });
     books.appendChild(sec);
@@ -1230,6 +1251,9 @@ addEventListener('keydown',e=>{ if(!cardEl) return; if(e.key==='Escape') closeCa
   if(back>0&&back<=BUYONS.length&&hasBuyon(back)){ history.replaceState(null,'',location.pathname);
     if(tab!=='all'&&tab!=='buyon'){ tab='buyon'; render(); }
     const bt=document.querySelectorAll('.bgrid button')[back-1]; if(bt){ bt.scrollIntoView({block:'center'}); openBuyon(back,bt); say([`punch:n:${back}`,`punch:f:${back}`]); } }
+  const gm=/^([a-z]+)-(\d+)$/.exec(new URLSearchParams(location.search).get('gotg')||'');
+  if(gm&&SETS.some(x=>x.id===gm[1])&&has(gm[1],+gm[2])){ history.replaceState(null,'',location.pathname);
+    const b=document.querySelector(`[data-g="${gm[1]}-${gm[2]}"]`); if(b){ b.scrollIntoView({block:'center'}); openCard(gm[1],+gm[2],b); say([`${gm[1]}:n:${gm[2]}`,`${gm[1]}:f:${gm[2]}`]); } }
 })();
 // coming back with the back button shows the page as it was: read the records again
 addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
