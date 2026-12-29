@@ -47,6 +47,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .overlay:empty{display:none}
 .panel{pointer-events:auto;background:rgba(28,18,48,.95);border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,138,42,.35);padding:18px 22px 22px;width:min(520px,100%);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-height:calc(100vh - 32px);overflow:auto}
 .panel h2{margin:0;font:400 clamp(26px,6.5vw,40px)/1.15 var(--f-pop);text-shadow:0 4px 0 #6a2fb0}
+.nfh{margin:4px 0 0;color:var(--star);font-size:15px}.nfl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.nfl figure{margin:0;width:86px;display:flex;flex-direction:column;align-items:center}.nfl canvas{width:72px;height:72px}.nfl figcaption{font-size:12px;line-height:1.2}
 .panel h2 small{display:block;font-size:.5em;color:var(--pumpkin);text-shadow:none;margin-bottom:4px}
 .panel p{margin:0;font-weight:800;line-height:1.6;color:var(--mist)}
 .panel p b{color:var(--cream);font-family:var(--f-pop);font-weight:400;font-size:1.15em}
@@ -954,6 +955,248 @@ const say=k=>saySeq([k]);
 $('snd').setAttribute('aria-pressed',soundOn);
 $('snd').onclick=()=>{ soundOn=!soundOn; $('snd').setAttribute('aria-pressed',soundOn); if(!soundOn&&vnode){ try{ vnode.stop(); }catch(e){} } save(); };
 
+// ---------- だいぼうけんの てき: 100 kinds, shared by adventure.html and daizukan.html ----------
+// puni 60 (one per world), pata 20 (one per 3 worlds), toge 10 (per 6), obake 5 (per 12), boss 5 (per 12)
+const FOES=[{"t": "puni", "n": "プニ", "f": "くさはらを のんびり あるく。ふむと ぺちゃんこ。", "s": "drop", "a": ["leaf"]}, {"t": "puni", "n": "ヘルメットプニ", "f": "ランプで どうくつを てらしながら あるく。", "s": "drop", "a": ["helmet"]}, {"t": "puni", "n": "わたぐもプニ", "f": "あたまに くもを のせて、ふわふわ あるく。", "s": "round", "a": ["cloud"]}, {"t": "puni", "n": "ツノプニ", "f": "よるの もりに すむ。ちいさな ツノが じまん。", "s": "drop", "a": ["horns"]}, {"t": "puni", "n": "カニプニ", "f": "はさみを ちょきちょき。よこには あるかない。", "s": "wide", "a": ["claws"], "p": "spots"}, {"t": "puni", "n": "ターバンプニ", "f": "あつい さばくでも へっちゃら。", "s": "tall", "a": ["turban"]}, {"t": "puni", "n": "ニットぼうプニ", "f": "けいとの ぼうしで ぽかぽか。", "s": "round", "a": ["knit"]}, {"t": "puni", "n": "さくらんぼプニ", "f": "あまい においの する プニ。なめたら だめ。", "s": "drop", "a": ["cherry"], "p": "swirl"}, {"t": "puni", "n": "メラメラプニ", "f": "あたまの ほのおが いつも ゆれている。", "s": "drop", "a": ["flame"]}, {"t": "puni", "n": "アンテナプニ", "f": "うちゅうから でんぱを うけとる。", "s": "round", "a": ["antenna"], "e": "round"}, {"t": "puni", "n": "ヤシプニ", "f": "ジャングルの はっぱを かぶって かくれんぼ。", "s": "drop", "a": ["palm"]}, {"t": "puni", "n": "ほしプニ", "f": "おしろの へいたい。あたまの ほしが ぴかぴか。", "s": "drop", "a": ["star"]}, {"t": "puni", "n": "さくらプニ", "f": "はるが だいすき。さくらの はなを かざる。", "s": "drop", "a": ["sakura"]}, {"t": "puni", "n": "かさプニ", "f": "あめの ひは、ちいさな かさを さして おさんぽ。", "s": "drop", "a": ["umbrella"]}, {"t": "puni", "n": "ひまわりプニ", "f": "いつも おひさまの ほうを むいている。", "s": "round", "a": ["petals"]}, {"t": "puni", "n": "タコプニ", "f": "うみの なかを、8ぽんの あしで すいすい。", "s": "drop", "a": ["tentacles"]}, {"t": "puni", "n": "はちまきプニ", "f": "おまつりで みこしを かつぐ。わっしょい！", "s": "drop", "a": ["hachimaki"]}, {"t": "puni", "n": "もみじプニ", "f": "あかい はっぱを あたまに のせた あきの プニ。", "s": "drop", "a": ["maple"]}, {"t": "puni", "n": "きのこプニ", "f": "きのこの かさを かぶって いる。たべられない。", "s": "drop", "a": ["mushcap"]}, {"t": "puni", "n": "かぼちゃプニ", "f": "ハロウィンの よるに あらわれる。トリック オア トリート！", "s": "round", "a": ["pumpkin"], "p": "ribs"}, {"t": "puni", "n": "つららプニ", "f": "こおりの かけらを せおった つめたい プニ。", "s": "box", "a": ["crystal"]}, {"t": "puni", "n": "サンタプニ", "f": "プレゼントは くれない サンタさん。", "s": "drop", "a": ["santa"]}, {"t": "puni", "n": "かがみもちプニ", "f": "おしょうがつの おもち。あたまに みかん。", "s": "wide", "a": ["mikan"], "c": "#fff4e0"}, {"t": "puni", "n": "たけのこプニ", "f": "たけやぶの じめんから にょきっと でてくる。", "s": "tall", "a": ["takenoko"]}, {"t": "puni", "n": "ザウルスプニ", "f": "せなかに トゲの ならんだ きょうりゅうの プニ。", "s": "drop", "a": ["dspikes"]}, {"t": "puni", "n": "ふうせんプニ", "f": "ゆうえんちで もらった ふうせんを はなさない。", "s": "round", "a": ["balloon"]}, {"t": "puni", "n": "ゼンマイプニ", "f": "せなかの ゼンマイで うごく おもちゃ。", "s": "box", "a": ["windkey"], "e": "round"}, {"t": "puni", "n": "にじプニ", "f": "7いろの しまもよう。あめの あとに でてくる。", "s": "drop", "p": "rainbow"}, {"t": "puni", "n": "ぼうしプニ", "f": "ゆうやけの まちで、かえりみちを いそぐ。", "s": "drop", "a": ["cap"]}, {"t": "puni", "n": "かみなりプニ", "f": "あたまに いなずま。さわると ビリッ。", "s": "drop", "a": ["bolt"]}, {"t": "puni", "n": "チューリッププニ", "f": "おはなばたけで、はなの ふりを している。", "s": "drop", "a": ["tulip"]}, {"t": "puni", "n": "こいプニ", "f": "こいのぼりに あこがれて、うろこを つけた。", "s": "drop", "a": ["fin"], "p": "scales"}, {"t": "puni", "n": "カエルプニ", "f": "たんぼで ケロケロ。めが あたまの うえ。", "s": "wide", "a": ["frogeyes"], "e": "none"}, {"t": "puni", "n": "ほたるプニ", "f": "おしりが ひかる。よるの かわが すき。", "s": "round", "a": ["glow"], "e": "round"}, {"t": "puni", "n": "たんざくプニ", "f": "ねがいごとを かいた たんざくを つけている。", "s": "drop", "a": ["tanzaku"]}, {"t": "puni", "n": "ハイビスカスプニ", "f": "みなみの しまの はなを かざった おしゃれさん。", "s": "drop", "a": ["hibiscus"]}, {"t": "puni", "n": "ちょうちんプニ", "f": "ふかい うみで、あたまの あかりを ぴかっ。", "s": "drop", "a": ["lure"], "e": "round"}, {"t": "puni", "n": "うさぎプニ", "f": "おつきさまを みながら おだんごを ねらう。", "s": "drop", "a": ["bunny"]}, {"t": "puni", "n": "いなほプニ", "f": "きんいろの いなほを かついで いる。", "s": "tall", "a": ["grain"]}, {"t": "puni", "n": "りんごプニ", "f": "まっかで つやつや。もりの くだもの。", "s": "round", "a": ["apple"]}, {"t": "puni", "n": "ゆきだまプニ", "f": "あたまに ゆきが つもった まま あるく。", "s": "round", "a": ["snowcap"]}, {"t": "puni", "n": "ペンギンプニ", "f": "こおりの うえを ペタペタ。", "s": "drop", "a": ["beak"], "p": "belly", "c": "#3a4a6a"}, {"t": "puni", "n": "ミイラプニ", "f": "ほうたいで ぐるぐる。ピラミッドの ばんにん。", "s": "box", "p": "bandage", "c": "#e8dcc0"}, {"t": "puni", "n": "いしプニ", "f": "いせきの いしが うごきだした。こけが はえている。", "s": "box", "a": ["moss"], "p": "cracks"}, {"t": "puni", "n": "にんじゃプニ", "f": "かくれるのが とくい。ニンニン。", "s": "drop", "a": ["ninja"]}, {"t": "puni", "n": "かいぞくプニ", "f": "かたほうの めに がんたい。たからを さがす。", "s": "drop", "a": ["pirate"]}, {"t": "puni", "n": "ロボプニ", "f": "こうじょうで つくられた。ガシャン ガシャン。", "s": "box", "a": ["robot"], "e": "round"}, {"t": "puni", "n": "プロペラプニ", "f": "あたまの プロペラで ちょっとだけ うく。", "s": "round", "a": ["propeller"]}, {"t": "puni", "n": "ゴーグルプニ", "f": "ききゅうの パイロット。ゴーグルが じまん。", "s": "drop", "a": ["goggles"]}, {"t": "puni", "n": "どんぐりプニ", "f": "キャンプの もりで ころころ。", "s": "round", "a": ["acorn"], "c": "#c8803a"}, {"t": "puni", "n": "うちゅうふくプニ", "f": "ガラスの ヘルメットで うちゅうを おさんぽ。", "s": "round", "a": ["dome"]}, {"t": "puni", "n": "クレータープニ", "f": "つきの いしで できている。でこぼこ。", "s": "round", "p": "craters"}, {"t": "puni", "n": "ねむねむプニ", "f": "ゆめの くにで いつも ねむそう。", "s": "drop", "a": ["nightcap"], "e": "sleepy"}, {"t": "puni", "n": "マグマプニ", "f": "からだの ひびから あかい ひかりが もれる。", "s": "drop", "a": ["flame"], "p": "lava", "c": "#5a2a2a"}, {"t": "puni", "n": "ゴロゴロプニ", "f": "あたまの うえで ちいさな かみなりぐもが ゴロゴロ。", "s": "round", "a": ["thundercloud"]}, {"t": "puni", "n": "ろうそくプニ", "f": "おばけやしきを ろうそくで あんない する。", "s": "drop", "a": ["candle"]}, {"t": "puni", "n": "ほうせきプニ", "f": "きらきら ひかる ほうせきの からだ。", "s": "box", "p": "gem"}, {"t": "puni", "n": "クレヨンプニ", "f": "おおきな おうちの おもちゃばこから でてきた。", "s": "tall", "a": ["crayon"], "p": "wrapper"}, {"t": "puni", "n": "ながれぼしプニ", "f": "そらから おちてきた。ねがいは かなえて くれない。", "s": "round", "a": ["shootstar"]}, {"t": "puni", "n": "まおうプニ", "f": "さいごの おしろを まもる。マントが じまん。", "s": "drop", "a": ["cape", "devil"]}, {"t": "pata", "n": "ハネプニ", "f": "ちいさな はねで そらを とぶ。うえから ふめるよ。", "wing": "bat", "c": "#ffb84a", "cw": "#5a4a8a"}, {"t": "pata", "n": "コウモリン", "f": "よるの そらを とぶ。キバが ちらっ。", "wing": "bat", "c": "#7a4ab8", "cw": "#3a2a5a", "a": ["fangs"]}, {"t": "pata", "n": "ゆきどり", "f": "ゆきの そらを とぶ しろい ことり。", "wing": "bird", "c": "#eaf6ff", "cw": "#9ad0f0"}, {"t": "pata", "n": "ユーフォン", "f": "うちゅうから きた まるい のりもの。", "wing": "ufo", "c": "#9ae0a0", "cw": "#b8c0d8"}, {"t": "pata", "n": "ちょうちょン", "f": "はなから はなへ ひらひら。", "wing": "butterfly", "c": "#ffe08a", "cw": "#ff9ad0"}, {"t": "pata", "n": "トビウオン", "f": "うみから とびだす さかな。ひれで とぶ。", "wing": "fin", "c": "#5a9aff", "cw": "#bfe0ff", "a": ["beak"]}, {"t": "pata", "n": "まじょコウモリ", "f": "まじょの ぼうしを かぶった コウモリ。", "wing": "bat", "c": "#ff9a3a", "cw": "#3a2a4a", "a": ["witch"]}, {"t": "pata", "n": "ツルリン", "f": "おしょうがつの そらを まう しろい とり。", "wing": "bird", "c": "#ffffff", "cw": "#f0f0f0", "a": ["reddot", "beak"]}, {"t": "pata", "n": "プテラン", "f": "きょうりゅうの じだいから とんできた。", "wing": "bat", "c": "#c8a060", "cw": "#8a6a3a", "a": ["crest", "beak"]}, {"t": "pata", "n": "ビリビリバチ", "f": "きいろい はねで ブンブン。", "wing": "bug", "c": "#ffe03a", "cw": "#e8f8ff", "p": "stripes"}, {"t": "pata", "n": "ミツバチン", "f": "はなの みつが だいすき。", "wing": "bug", "c": "#ffc83a", "cw": "#e8f8ff", "p": "stripes", "a": ["antenna2"]}, {"t": "pata", "n": "ほしどり", "f": "あまのがわを わたる きいろい ほし。", "wing": "bird", "c": "#ffe24a", "cw": "#fff4b0", "s": "star"}, {"t": "pata", "n": "とんぼン", "f": "すすきの うえを すいすい。", "wing": "dragonfly", "c": "#e85a3a", "cw": "#e0f4ff"}, {"t": "pata", "n": "マフラーどり", "f": "マフラーを まいた ふゆの ことり。", "wing": "bird", "c": "#b8865a", "cw": "#8a5a3a", "a": ["scarf"]}, {"t": "pata", "n": "スカラベン", "f": "ピラミッドの かぶとむし。", "wing": "bug", "c": "#3ab8a0", "cw": "#d8f0e8", "a": ["antenna2"]}, {"t": "pata", "n": "オウムン", "f": "カラフルな はね。なんでも まねして しゃべる。", "wing": "bird", "c": "#4ad86a", "cw": "#ff5a5a", "a": ["crest", "beak"]}, {"t": "pata", "n": "ぶらさがりプニ", "f": "ふうせんに ぶらさがって ふわふわ。", "wing": "balloon", "c": "#ff8ab8", "cw": "#ffd23f"}, {"t": "pata", "n": "ほしくずン", "f": "きらきらの はねで ゆめの そらを とぶ。", "wing": "fairy", "c": "#c8a8ff", "cw": "#f4e8ff"}, {"t": "pata", "n": "ちょうちんおばけ", "f": "ぼんやり ひかる ちょうちん。", "wing": "bat", "c": "#ffb04a", "cw": "#5a2a2a", "p": "lantern", "e": "one"}, {"t": "pata", "n": "ドラゴン", "f": "さいごの おしろの そらを まもる ちいさな りゅう。", "wing": "dragon", "c": "#e83a3a", "cw": "#8a1a2a", "a": ["horns2"]}, {"t": "toge", "n": "トゲボール", "f": "トゲトゲで ふめない。ジャンプで よけよう。", "c": "#e85a3a", "c2": "#ffd0a0", "k": 16}, {"t": "toge", "n": "こおりトゲ", "f": "こおりの トゲ。さわると つめたい。", "c": "#7ad0ff", "c2": "#eaf8ff", "k": 12}, {"t": "toge", "n": "ウニン", "f": "うみの そこから ころがってきた。", "c": "#4a2a6a", "c2": "#ffb84a", "k": 24}, {"t": "toge", "n": "いがぐり", "f": "あきの もりの くり。なかみは おいしい。", "c": "#8a6a2a", "c2": "#c8803a", "k": 20}, {"t": "toge", "n": "アンキロン", "f": "よろいの ような こうらの きょうりゅう。", "c": "#6a9a3a", "c2": "#c8e08a", "k": 10}, {"t": "toge", "n": "ハリネズミン", "f": "まるまって ころころ。はなが かわいい。", "c": "#8a5a3a", "c2": "#f0d0a8", "k": 22, "a": ["nose"]}, {"t": "toge", "n": "こんぺいとう", "f": "あまい おかしの トゲトゲ。", "c": "#ffb0d8", "c2": "#fff0f8", "k": 10}, {"t": "toge", "n": "ギアボール", "f": "こうじょうの はぐるま。ギシギシ まわる。", "c": "#8a98a8", "c2": "#d0d8e0", "k": 12, "a": ["gear"]}, {"t": "toge", "n": "ほしトゲ", "f": "おちてきた ほしの かけら。", "c": "#ffd23f", "c2": "#fff4b0", "k": 10, "a": ["star5"]}, {"t": "toge", "n": "マグマトゲ", "f": "まっかに もえる トゲトゲ。", "c": "#a8201a", "c2": "#ff8a3a", "k": 14, "a": ["glow"]}, {"t": "obake", "n": "オバケン", "f": "ふわふわ うかぶ。うえから ふめるよ。", "c": "#f4f0ff", "c2": "#5a3aa8"}, {"t": "obake", "n": "リボンおばけ", "f": "ピンクの リボンが おきにいり。", "c": "#ffe0f0", "c2": "#c84a8a", "a": ["bow"]}, {"t": "obake", "n": "ゆうれいさん", "f": "おでこに さんかくの きれ。うらめしや〜。", "c": "#e0f0ff", "c2": "#4a6aa8", "a": ["tenkan"]}, {"t": "obake", "n": "まじょおばけ", "f": "まじょの ぼうしを かぶった おばけ。", "c": "#e8d8ff", "c2": "#6a3ab8", "a": ["witch"]}, {"t": "obake", "n": "ひとつめおばけ", "f": "おおきな めが ひとつ。じっと みている。", "c": "#d8ffe0", "c2": "#3a8a5a", "e": "one"}, {"t": "boss", "n": "おやぶんプニ", "f": "プニたちの おやぶん。3かい ふむと たおせる。", "s": "drop", "c": "#5fc84a"}, {"t": "boss", "n": "はなの おやぶん", "f": "はなの かんむりを かぶった、きせつの おやぶん。", "s": "drop", "c": "#ff8ab8", "a": ["flowercrown"]}, {"t": "boss", "n": "きょうりゅうおやぶん", "f": "せなかに トゲ。ドシン ドシンと はねる。", "s": "drop", "c": "#8ab83a", "a": ["dspikes"]}, {"t": "boss", "n": "ロボおやぶん", "f": "こうじょうで うまれた てつの おやぶん。", "s": "box", "c": "#9aa8b8", "a": ["robot"]}, {"t": "boss", "n": "まおう", "f": "さいごの おしろの あるじ。いちばん つよい。", "s": "drop", "c": "#c8203a", "a": ["cape", "devil"]}], WINFO=[{"n": "くさはら", "c": "#5fc84a", "p": false, "o": false, "t": false}, {"n": "どうくつ", "c": "#4aa8e8", "p": true, "o": false, "t": false}, {"n": "くもの うえ", "c": "#ff6fa8", "p": true, "o": false, "t": true}, {"n": "おばけの もり", "c": "#a46ae8", "p": true, "o": true, "t": true}, {"n": "うみべ", "c": "#ff7a5a", "p": true, "o": false, "t": false}, {"n": "さばく", "c": "#d8a040", "p": true, "o": false, "t": true}, {"n": "ゆきやま", "c": "#6ab8f0", "p": true, "o": false, "t": true}, {"n": "おかしの くに", "c": "#ff7ad0", "p": true, "o": false, "t": false}, {"n": "かざん", "c": "#ff5a3a", "p": true, "o": false, "t": true}, {"n": "うちゅう", "c": "#9a7aff", "p": true, "o": false, "t": true}, {"n": "ジャングル", "c": "#2ab86a", "p": true, "o": false, "t": true}, {"n": "ほしの おしろ", "c": "#ffc83f", "p": true, "o": true, "t": true}, {"n": "はるの さくら", "c": "#ff8ab8", "p": true, "o": false, "t": false}, {"n": "あめの あじさい", "c": "#6a8ae8", "p": true, "o": false, "t": true}, {"n": "ひまわりばたけ", "c": "#ffa820", "p": true, "o": false, "t": true}, {"n": "うみの なか", "c": "#ff8a5a", "p": true, "o": false, "t": true}, {"n": "なつまつり", "c": "#ff5a7a", "p": true, "o": true, "t": true}, {"n": "あきの もみじ", "c": "#e8662a", "p": true, "o": false, "t": true}, {"n": "きのこの もり", "c": "#c85ab8", "p": true, "o": false, "t": true}, {"n": "ハロウィン", "c": "#ff8a1a", "p": true, "o": true, "t": true}, {"n": "こおりの どうくつ", "c": "#7ae0ff", "p": true, "o": false, "t": true}, {"n": "クリスマス", "c": "#e83a4a", "p": true, "o": false, "t": true}, {"n": "おしょうがつ", "c": "#e8323a", "p": true, "o": false, "t": true}, {"n": "たけやぶ", "c": "#4aa84a", "p": true, "o": true, "t": true}, {"n": "きょうりゅうの たに", "c": "#8ab83a", "p": true, "o": false, "t": true}, {"n": "ゆうえんち", "c": "#ff6ad0", "p": true, "o": false, "t": true}, {"n": "おもちゃの くに", "c": "#4a8aff", "p": true, "o": false, "t": true}, {"n": "にじの はし", "c": "#ff9ae0", "p": true, "o": false, "t": true}, {"n": "ゆうやけの まち", "c": "#e8783a", "p": true, "o": true, "t": true}, {"n": "かみなりの おしろ", "c": "#c83ae8", "p": true, "o": true, "t": true}, {"n": "おはなばたけ", "c": "#ff7a9a", "p": true, "o": false, "t": true}, {"n": "こいのぼり", "c": "#3a7ae8", "p": true, "o": false, "t": true}, {"n": "かえるの たんぼ", "c": "#5ab84a", "p": true, "o": false, "t": true}, {"n": "ほたるの かわ", "c": "#c8f05a", "p": true, "o": true, "t": true}, {"n": "たなばた", "c": "#ffd23f", "p": true, "o": false, "t": true}, {"n": "みなみの しま", "c": "#ff6a3a", "p": true, "o": false, "t": true}, {"n": "ふかい うみ", "c": "#ff5ad8", "p": true, "o": true, "t": true}, {"n": "おつきみ", "c": "#e8d8a0", "p": true, "o": true, "t": true}, {"n": "いなほの たんぼ", "c": "#d8a020", "p": true, "o": false, "t": true}, {"n": "くだものの もり", "c": "#e83a5a", "p": true, "o": false, "t": true}, {"n": "かまくらの むら", "c": "#9ad8ff", "p": true, "o": false, "t": true}, {"n": "オーロラの こおり", "c": "#5ae0c8", "p": true, "o": false, "t": true}, {"n": "ピラミッド", "c": "#c89a3a", "p": true, "o": true, "t": true}, {"n": "いせきの しま", "c": "#8a9a6a", "p": true, "o": true, "t": true}, {"n": "にんじゃの さと", "c": "#5a5a8a", "p": true, "o": true, "t": true}, {"n": "かいぞくの うみ", "c": "#3a5ac8", "p": true, "o": false, "t": true}, {"n": "ロボット こうじょう", "c": "#9aa8b8", "p": true, "o": false, "t": true}, {"n": "ひこうきの そら", "c": "#ff8a3a", "p": true, "o": false, "t": true}, {"n": "ききゅうの そら", "c": "#ff6aa0", "p": true, "o": false, "t": true}, {"n": "ほしぞら キャンプ", "c": "#ff9a3a", "p": true, "o": true, "t": true}, {"n": "うちゅう ステーション", "c": "#7ad8ff", "p": true, "o": false, "t": true}, {"n": "つきの うえ", "c": "#c8c8d8", "p": true, "o": false, "t": true}, {"n": "ゆめの くに", "c": "#a87aff", "p": true, "o": true, "t": true}, {"n": "マグマの どうくつ", "c": "#ff6a1a", "p": true, "o": false, "t": true}, {"n": "かみなりぐも", "c": "#ffe03a", "p": true, "o": false, "t": true}, {"n": "おばけやしき", "c": "#b88ae8", "p": true, "o": true, "t": true}, {"n": "ほうせきの どうくつ", "c": "#ff5ab8", "p": true, "o": false, "t": true}, {"n": "おおきな おうち", "c": "#e8783a", "p": true, "o": false, "t": true}, {"n": "ながれぼしの おか", "c": "#8ac8ff", "p": true, "o": true, "t": true}, {"n": "さいごの おしろ", "c": "#e83a3a", "p": true, "o": true, "t": true}];   // WINFO: per world {n:name, c:enemy colour, p:pata, o:obake, t:toge}
+const FOEBASE={puni:0,pata:60,toge:80,obake:90,boss:95}, FOEDIV={puni:1,pata:3,toge:6,obake:12,boss:12}, FOETYPES=['puni','pata','toge','obake','boss'];
+const foeId=(type,wi)=>FOEBASE[type]+Math.floor(wi/FOEDIV[type]);
+FOES.forEach((f,i)=>{ f.id=i; if(!f.c) f.c=WINFO[i].c; f.w=[]; });
+WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ if(t==='pata'&&!w.p||t==='obake'&&!w.o||t==='toge'&&!w.t) return; FOES[foeId(t,wi)].w.push(wi); }));
+// the book's order: as they first come along the adventure
+const FOEORDER=[]; WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ const id=foeId(t,wi); if(FOES[id].w[0]===wi) FOEORDER.push(id); }));
+// met = {id:1}, kills = {id:n}. Stages cleared before the book knew the enemies count too (frozen at the first visit):
+// a world's own プニ from its first stage, the rest once the whole world is cleared.
+function foeStore(){
+  let m={}, k={}, b0=0;
+  try{ m=JSON.parse(localStorage.getItem('bya-foes')||'{}')||{}; k=JSON.parse(localStorage.getItem('bya-foek')||'{}')||{};
+    let s=localStorage.getItem('bya-foe0'); if(s===null){ s=String(+localStorage.getItem('bya-best')||0); localStorage.setItem('bya-foe0',s); } b0=+s||0; }catch(e){}
+  return {m,k,b0};
+}
+const foeRetro=(id,b0)=>FOES[id].w.some(w=>FOES[id].t==='puni'?b0>=w*4+1:b0>=w*4+4);
+function foeHas(S,id){ return S.m[id]>0||foeRetro(id,S.b0); }
+function foeSave(S){ try{ localStorage.setItem('bya-foes',JSON.stringify(S.m)); localStorage.setItem('bya-foek',JSON.stringify(S.k)); }catch(e){} }
+
+const drawFoe=(()=>{
+const INK='#2a1440';
+let g, u, lw;
+const P=Math.PI;
+function circ(x,y,r,fill,stroke=true){ g.beginPath(); g.arc(x,y,r,0,7); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); } }
+function ell(x,y,rx,ry,rot,fill,stroke=true){ g.beginPath(); g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,7); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); } }
+function poly(pts,fill,stroke=true){ g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); } }
+function line(pts,col=INK,w=lw){ g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.strokeStyle=col; g.lineWidth=w; g.lineCap='round'; g.stroke(); }
+function star(x,y,r,n,inner,fill,rot=-P/2){ const pts=[]; for(let i=0;i<n*2;i++){ const a=rot+i*P/n, rr=i%2?r*inner:r; pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr]); } poly(pts,fill); }
+function puffs(list,fill){ g.strokeStyle=INK; g.lineWidth=lw; list.forEach(([x,y,r])=>{ g.beginPath(); g.arc(x,y,r,0,7); g.stroke(); }); g.fillStyle=fill; list.forEach(([x,y,r])=>{ g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }); }
+function flower(x,y,r,col,mid='#ffd23f'){ for(let i=0;i<5;i++){ const a=i/5*P*2-P/2; ell(x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,r*.45,r*.34,a,col); } circ(x,y,r*.3,mid); }
+function hat(x,top,col,band,tipx,tipy,pom){   // a soft hat whose tip falls over
+  g.beginPath(); g.moveTo(x-u*.34,top+u*.16); g.quadraticCurveTo(x-u*.12,top-u*.42,x+tipx,top+tipy); g.quadraticCurveTo(x+u*.12,top-u*.12,x+u*.34,top+u*.16); g.closePath(); g.fillStyle=col; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke();
+  if(band) ell(x,top+u*.16,u*.38,u*.08,0,band); if(pom) circ(x+tipx,top+tipy,u*.08,pom);
+}
+function witch(x,top,col){ ell(x,top+u*.06,u*.42,u*.09,0,col); g.beginPath(); g.moveTo(x-u*.22,top+u*.05); g.lineTo(x+u*.04,top-u*.42); g.quadraticCurveTo(x+u*.22,top-u*.5,x+u*.3,top-u*.36); g.quadraticCurveTo(x+u*.12,top-u*.36,x+u*.22,top+u*.05); g.closePath(); g.fillStyle=col; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); line([[x-u*.2,top-u*.02],[x+u*.2,top-u*.02]],'#ffd23f',u*.06); }
+function horns(x,top,col,curl){ for(const d of [-1,1]) poly(curl?[[x+d*u*.1,top+u*.18],[x+d*u*.34,top-u*.2],[x+d*u*.24,top+u*.2]]:[[x+d*u*.1,top+u*.16],[x+d*u*.24,top-u*.16],[x+d*u*.32,top+u*.2]],col); }
+function crown(x,top,w){ g.fillStyle='#ffd23f'; g.beginPath(); g.moveTo(x-w*.3,top+u*.1); for(let i=0;i<=4;i++) g.lineTo(x-w*.3+i*w*.15,top-(i%2?u*.15:u*.6)); g.lineTo(x+w*.3,top+u*.1); g.closePath(); g.fill(); g.strokeStyle=INK; g.lineWidth=u*.05; g.stroke(); }
+
+// eyes and brows; s is the face size
+function face(x,y,s,kind){
+  if(kind==='none') return;
+  if(kind==='sleepy'){ for(const d of [-1,1]) line([[x+d*s*.4,y],[x+d*s*.28,y+s*.07],[x+d*s*.16,y]],INK,s*.07); return; }
+  if(kind==='one'){ circ(x,y,s*.26,'#fff',false); g.fillStyle=INK; g.beginPath(); g.arc(x-s*.03,y+s*.03,s*.12,0,7); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(x-s*.08,y-s*.03,s*.04,0,7); g.fill(); return; }
+  g.fillStyle='#fff'; for(const d of [-1,1]){ g.beginPath(); g.arc(x+d*s*.28,y,s*.2,0,7); g.fill(); }
+  g.fillStyle=INK; for(const d of [-1,1]){ g.beginPath(); g.arc(x+d*s*.28-s*.04,y+s*.03,s*.09,0,7); g.fill(); }
+  if(kind!=='round'){ g.strokeStyle=INK; g.lineWidth=s*.08; for(const d of [-1,1]){ g.beginPath(); g.moveTo(x+d*s*.48,y-s*.3); g.lineTo(x+d*s*.12,y-s*.18); g.stroke(); } }
+}
+function bodyPath(s,cx,by,ww,hh){
+  g.beginPath();
+  if(s==='round'){ g.ellipse(cx,by-hh/2,ww/2,hh/2,0,0,7); }
+  else if(s==='box'){ const r=ww*.24, x=cx-ww/2, y=by-hh; g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,by,r); g.arcTo(x+ww,by,x,by,r*.4); g.arcTo(x,by,x,y,r*.4); g.arcTo(x,y,x+ww,y,r); }
+  else if(s==='wide'){ g.moveTo(cx-ww*.6,by); g.bezierCurveTo(cx-ww*.66,by-hh*1.25,cx+ww*.66,by-hh*1.25,cx+ww*.6,by); }
+  else { g.moveTo(cx-ww/2,by); g.quadraticCurveTo(cx-ww/2,by-hh*.9,cx,by-hh); g.quadraticCurveTo(cx+ww/2,by-hh*.9,cx+ww/2,by); }
+  g.closePath();
+}
+function pattern(p,cx,by,ww,hh,c){
+  const top=by-hh, L=cx-ww*.7, R=cx+ww*.7;
+  if(p==='spots'){ g.fillStyle='rgba(255,255,255,.35)'; [[-.25,.5,.1],[.2,.35,.08],[.15,.7,.07]].forEach(([a,b,r])=>{ g.beginPath(); g.arc(cx+a*ww,top+b*hh,r*ww,0,7); g.fill(); }); }
+  else if(p==='swirl'){ g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=ww*.1; for(let i=-4;i<5;i++){ g.beginPath(); g.moveTo(cx+i*ww*.25,by); g.lineTo(cx+i*ww*.25+ww*.6,top); g.stroke(); } }
+  else if(p==='ribs'){ g.strokeStyle='rgba(120,40,0,.45)'; g.lineWidth=ww*.04; for(const d of [-.28,0,.28]){ g.beginPath(); g.ellipse(cx+d*ww,by-hh/2,ww*.12,hh*.5,0,0,7); g.stroke(); } }
+  else if(p==='rainbow'){ ['#ff5a5a','#ff9a3a','#ffe03a','#5ad86a','#4ab4ff','#5a6aff','#b86aff'].forEach((col,i)=>{ g.fillStyle=col; g.fillRect(L,top+i*hh/7,R-L,hh/7+1); }); }
+  else if(p==='scales'){ g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=ww*.035; for(let r=0;r<4;r++) for(let i=-3;i<4;i++){ g.beginPath(); g.arc(cx+i*ww*.2+(r%2)*ww*.1,top+hh*(.35+r*.18),ww*.1,0,P); g.stroke(); } }
+  else if(p==='belly'){ g.fillStyle='#fff'; g.beginPath(); g.ellipse(cx,by-hh*.3,ww*.32,hh*.36,0,0,7); g.fill(); }
+  else if(p==='bandage'){ g.strokeStyle='rgba(140,110,70,.6)'; g.lineWidth=ww*.03; for(let i=0;i<7;i++){ g.beginPath(); g.moveTo(L,top+i*hh*.16+hh*.05); g.lineTo(R,top+i*hh*.16-hh*.08+(i%2)*hh*.1); g.stroke(); } }
+  else if(p==='cracks'){ line([[cx-ww*.3,top+hh*.15],[cx-ww*.18,top+hh*.32],[cx-ww*.28,top+hh*.45]],'rgba(40,40,30,.5)',ww*.035); line([[cx+ww*.35,by-hh*.2],[cx+ww*.2,by-hh*.3],[cx+ww*.25,by-hh*.12]],'rgba(40,40,30,.5)',ww*.035); }
+  else if(p==='craters'){ [[-.22,.3,.1],[.25,.55,.12],[-.05,.78,.07],[.18,.18,.06]].forEach(([a,b,r])=>{ g.fillStyle='rgba(90,90,110,.4)'; g.beginPath(); g.arc(cx+a*ww,top+b*hh,r*ww,0,7); g.fill(); }); }
+  else if(p==='lava'){ g.shadowColor='#ff8a1a'; g.shadowBlur=ww*.15; line([[cx-ww*.35,top+hh*.4],[cx-ww*.15,top+hh*.55],[cx-ww*.22,top+hh*.8]],'#ff8a1a',ww*.06); line([[cx+ww*.4,top+hh*.5],[cx+ww*.2,top+hh*.62],[cx+ww*.3,top+hh*.9]],'#ffb03a',ww*.05); g.shadowBlur=0; }
+  else if(p==='gem'){ g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=ww*.03; g.beginPath(); g.moveTo(L,top+hh*.3); g.lineTo(R,top+hh*.3); g.moveTo(cx-ww*.3,top); g.lineTo(cx,top+hh*.3); g.lineTo(cx+ww*.3,top); g.moveTo(cx-ww*.5,top+hh*.3); g.lineTo(cx,by); g.lineTo(cx+ww*.5,top+hh*.3); g.stroke(); g.fillStyle='rgba(255,255,255,.35)'; poly([[cx-ww*.3,top],[cx,top+hh*.3],[cx-ww*.5,top+hh*.3]],'rgba(255,255,255,.35)',false); }
+  else if(p==='wrapper'){ g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(L,by-hh*.62,R-L,hh*.34); g.strokeStyle=c; g.lineWidth=ww*.05; for(const y of [.58,.32]){ g.beginPath(); g.moveTo(L,by-hh*y); g.lineTo(R,by-hh*y); g.stroke(); } }
+  else if(p==='stripes'){ g.fillStyle='rgba(42,20,64,.8)'; for(const y of [.25,.55,.85]) g.fillRect(L,top+hh*y-hh*.07,R-L,hh*.13); }
+  else if(p==='lantern'){ g.strokeStyle='rgba(120,40,0,.5)'; g.lineWidth=ww*.03; for(let i=1;i<6;i++){ g.beginPath(); g.moveTo(L,top+i*hh/6); g.lineTo(R,top+i*hh/6); g.stroke(); } }
+}
+// pieces drawn behind the body
+const BACK=new Set(['horns','flame','palm','petals','crystal','dspikes','balloon','windkey','fin','glow','bunny','grain','cape','devil','crayon','takenoko']);
+function acc(a,F,cx,top,ww,hh,by,t,fy,fs,dir){
+  const c=F.c;
+  switch(a){
+  case 'leaf': line([[cx,top+u*.02],[cx+u*.06,top-u*.14]]); ell(cx+u*.17,top-u*.16,u*.17,u*.08,-.5,'#7ad84a'); break;
+  case 'helmet': g.beginPath(); g.arc(cx,top+u*.3,u*.4,P,0); g.closePath(); g.fillStyle='#ffd23f'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); ell(cx,top+u*.3,u*.5,u*.07,0,'#e8a820'); circ(cx,top+u*.06,u*.1,'#fffbe0'); break;
+  case 'cloud': puffs([[cx-u*.2,top+u*.02,u*.16],[cx,top-u*.08,u*.2],[cx+u*.2,top+u*.02,u*.15]],'#fff'); break;
+  case 'horns': horns(cx,top,'#fff0c8'); break;
+  case 'claws': for(const d of [-1,1]){ const x=cx+d*ww*.66, y=by-hh*.5; line([[cx+d*ww*.45,by-hh*.3],[x,y+u*.1]]); g.beginPath(); g.moveTo(x,y); g.arc(x,y,u*.16,-P/2+.5,-P/2-.5+P*2); g.closePath(); g.fillStyle=c; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); } break;
+  case 'turban': ell(cx,top+u*.08,u*.38,u*.17,0,'#fff'); line([[cx-u*.3,top+u*.04],[cx+u*.3,top+u*.14]],'rgba(42,20,64,.4)',lw*.8); circ(cx,top+u*.06,u*.06,'#ff3a5a'); break;
+  case 'knit': g.beginPath(); g.arc(cx,top+u*.2,u*.34,P,0); g.closePath(); g.fillStyle='#e8483a'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); ell(cx,top+u*.2,u*.38,u*.07,0,'#fff'); circ(cx,top-u*.16,u*.1,'#fff'); break;
+  case 'cherry': line([[cx-u*.12,top],[cx+u*.04,top-u*.32],[cx+u*.2,top+u*.02]],'#3a8a3a',lw*1.2); circ(cx-u*.12,top+u*.02,u*.1,'#e8203a'); circ(cx+u*.2,top+u*.04,u*.1,'#e8203a'); break;
+  case 'flame':{ const fl=Math.sin(t*12+F.ph)*.05; poly([[cx-u*.2,top+u*.14],[cx-u*.3,top-u*.12],[cx-u*.1,top-u*.06],[cx+fl*u,top-u*.45],[cx+u*.12,top-u*.08],[cx+u*.28,top-u*.18],[cx+u*.2,top+u*.14]],'#ff7a2a'); poly([[cx-u*.1,top+u*.12],[cx+fl*u*.6,top-u*.22],[cx+u*.1,top+u*.12]],'#ffe03a',false); break; }
+  case 'antenna': line([[cx,top+u*.02],[cx,top-u*.3]]); circ(cx,top-u*.34,u*.08,`hsl(330,100%,${65+Math.sin(t*6)*15}%)`); break;
+  case 'palm': for(const a2 of [-2.5,-1.57,-.65]) ell(cx+Math.cos(a2)*u*.26,top+u*.08+Math.sin(a2)*u*.24,u*.25,u*.08,a2,'#3aa84a'); break;
+  case 'star': star(cx,top-u*.08,u*.18,5,.45,'#ffe03a'); break;
+  case 'sakura': flower(cx+u*.16,top+u*.1,u*.14,'#ffd0e4','#ff6a9a'); break;
+  case 'umbrella': line([[cx,top+u*.04],[cx,top-u*.22]]); g.beginPath(); g.arc(cx,top-u*.18,u*.38,P,0); for(let i=0;i<4;i++) g.quadraticCurveTo(cx+u*.38-(i+.5)*u*.19,top-u*.1,cx+u*.38-(i+1)*u*.19,top-u*.18); g.closePath(); g.fillStyle='#6ad0ff'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); break;
+  case 'petals': for(let i=0;i<12;i++){ const a2=i/12*P*2; ell(cx+Math.cos(a2)*ww*.56,by-hh/2+Math.sin(a2)*hh*.56,u*.16,u*.08,a2,'#ffd23f'); } break;
+  case 'tentacles': for(let i=0;i<4;i++){ const x=cx-ww*.36+i*ww*.24; ell(x,by-u*.06,u*.09,u*.07,0,c); } break;
+  case 'hachimaki':{ const y=top+hh*.28; g.save(); bodyPath(F.s,cx,by,ww,hh); g.clip(); g.fillStyle='#fff'; g.fillRect(cx-ww,y-u*.06,ww*2,u*.12); g.restore(); line([[cx+ww*.32,y],[cx+ww*.5,y-u*.12]],'#fff',u*.07); line([[cx+ww*.32,y],[cx+ww*.52,y+u*.06]],'#e8323a',u*.07); break; }
+  case 'maple': line([[cx+u*.1,top+u*.06],[cx+u*.1,top-u*.04]]); star(cx+u*.1,top-u*.14,u*.17,5,.5,'#e8302a'); break;
+  case 'mushcap': g.beginPath(); g.moveTo(cx-u*.55,top+u*.32); g.quadraticCurveTo(cx-u*.52,top-u*.28,cx,top-u*.26); g.quadraticCurveTo(cx+u*.52,top-u*.28,cx+u*.55,top+u*.32); g.quadraticCurveTo(cx,top+u*.14,cx-u*.55,top+u*.32); g.closePath(); g.fillStyle='#e8483a'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); [[-.25,.05,.08],[.12,-.08,.07],[.32,.12,.06]].forEach(([a2,b,r])=>circ(cx+a2*u,top+b*u,r*u,'#fff',false)); break;
+  case 'pumpkin': poly([[cx-u*.05,top+u*.06],[cx-u*.04,top-u*.14],[cx+u*.06,top-u*.16],[cx+u*.05,top+u*.06]],'#6a4a1a'); ell(cx+u*.15,top-u*.06,u*.1,u*.05,-.4,'#3aa84a'); break;
+  case 'crystal': poly([[cx-u*.34,top+u*.12],[cx-u*.3,top-u*.26],[cx-u*.12,top+u*.1]],'#cff4ff'); poly([[cx-u*.12,top+u*.1],[cx,top-u*.46],[cx+u*.12,top+u*.1]],'#e8fbff'); poly([[cx+u*.12,top+u*.1],[cx+u*.3,top-u*.22],[cx+u*.34,top+u*.12]],'#cff4ff'); break;
+  case 'santa': hat(cx,top,'#e8323a','#fff',u*.44,-u*.08,'#fff'); break;
+  case 'mikan': ell(cx,top+u*.02,u*.34,u*.14,0,c); circ(cx,top-u*.18,u*.14,'#ff9a1a'); ell(cx+u*.1,top-u*.32,u*.08,u*.04,-.5,'#3aa84a'); break;
+  case 'takenoko': poly([[cx-u*.32,top+u*.22],[cx,top-u*.4],[cx+u*.32,top+u*.22]],'#a8783a'); line([[cx-u*.2,top+u*.02],[cx+u*.08,top-u*.12]],'rgba(42,20,64,.5)'); line([[cx-u*.1,top-u*.18],[cx+u*.14,top+u*.04]],'rgba(42,20,64,.5)'); break;
+  case 'dspikes': for(let i=0;i<5;i++){ const x=cx-ww*.32+i*ww*.16, y=top+Math.abs(i-2)*hh*.14+hh*.08; poly([[x-u*.12,y+u*.1],[x,y-u*.3],[x+u*.12,y+u*.1]],'#ffd23f'); } break;
+  case 'balloon':{ const bx=cx+ww*.55, bb=top-u*.5+Math.sin(t*2+F.ph)*u*.05; line([[cx+ww*.3,by-hh*.55],[bx,bb+u*.26]],INK,lw*.7); ell(bx,bb,u*.22,u*.27,0,'#ff5a7a'); ell(bx-u*.07,bb-u*.09,u*.05,u*.08,-.4,'rgba(255,255,255,.6)',false); break; }
+  case 'windkey':{ const k=Math.cos(t*5), x=cx-dir*ww*.55, y=by-hh*.5; line([[cx-dir*ww*.4,y],[x-dir*u*.08,y]],INK,u*.07); for(const d of [-1,1]) ell(x-dir*u*.08,y+d*u*.15,u*.1*Math.max(.25,Math.abs(k)),u*.14,0,'#ffd23f'); break; }
+  case 'cap': g.beginPath(); g.arc(cx,top+u*.2,u*.32,P,0); g.closePath(); g.fillStyle='#3a7ae8'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); ell(cx+dir*u*.3,top+u*.19,u*.2,u*.05,0,'#2a5ac8'); break;
+  case 'bolt': poly([[cx+u*.02,top-u*.38],[cx-u*.16,top-u*.04],[cx-u*.02,top-u*.04],[cx-u*.08,top+u*.16],[cx+u*.16,top-u*.14],[cx+u*.02,top-u*.14],[cx+u*.1,top-u*.38]],'#ffe03a'); break;
+  case 'tulip': line([[cx,top+u*.02],[cx,top-u*.2]],'#3a9a3a',lw*1.3); ell(cx+u*.08,top-u*.08,u*.08,u*.04,-.6,'#5ac85a'); poly([[cx-u*.14,top-u*.2],[cx-u*.15,top-u*.42],[cx-u*.07,top-u*.33],[cx,top-u*.44],[cx+u*.07,top-u*.33],[cx+u*.15,top-u*.42],[cx+u*.14,top-u*.2],[cx,top-u*.14]],'#ff5a7a'); break;
+  case 'fin': poly([[cx-u*.18,top+u*.14],[cx+u*.05,top-u*.28],[cx+u*.2,top+u*.12]],'#ff5a5a'); break;
+  case 'frogeyes': for(const d of [-1,1]){ circ(cx+d*ww*.24,top+u*.06,u*.15,c); circ(cx+d*ww*.24,top+u*.06,u*.1,'#fff',false); circ(cx+d*ww*.24-u*.02,top+u*.07,u*.05,INK,false); } line([[cx-ww*.25,by-hh*.42],[cx,by-hh*.32],[cx+ww*.25,by-hh*.42]],INK,lw); break;
+  case 'glow':{ const a2=.55+.35*Math.sin(t*4+F.ph); g.fillStyle=`rgba(230,255,120,${a2})`; g.shadowColor='#e8ff7a'; g.shadowBlur=u*.4; g.beginPath(); g.arc(cx-dir*ww*.42,by-hh*.3,u*.2,0,7); g.fill(); g.shadowBlur=0; break; }
+  case 'tanzaku': line([[cx,top+u*.02],[cx+u*.3,top-u*.32]],'#3a9a3a',lw*1.2); ell(cx+u*.18,top-u*.28,u*.1,u*.04,-.6,'#5ac85a'); line([[cx+u*.24,top-u*.24],[cx+u*.24,top-u*.16]],INK,lw*.6); poly([[cx+u*.18,top-u*.16],[cx+u*.3,top-u*.16],[cx+u*.3,top+u*.16],[cx+u*.18,top+u*.16]],'#ff6a9a'); break;
+  case 'hibiscus': flower(cx-u*.2,top+u*.12,u*.16,'#ff3a5a','#ffe03a'); break;
+  case 'lure':{ const ex=cx-dir*-u*.38, a2=.6+.4*Math.sin(t*5+F.ph); g.beginPath(); g.moveTo(cx,top+u*.02); g.quadraticCurveTo(cx+dir*u*.08,top-u*.5,ex,top-u*.3); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); g.shadowColor='#fff07a'; g.shadowBlur=u*.4*a2; circ(ex,top-u*.26,u*.09,'#fff07a'); g.shadowBlur=0; break; }
+  case 'bunny': for(const d of [-1,1]){ ell(cx+d*u*.13,top-u*.18,u*.08,u*.26,d*.15,c); ell(cx+d*u*.13,top-u*.16,u*.035,u*.17,d*.15,'#ffb0c8',false); } break;
+  case 'grain':{ line([[cx-u*.05,top+u*.15],[cx+u*.1,top-u*.2],[cx+u*.38,top-u*.36]],'#c8a020',lw*1.2); for(let i=0;i<5;i++){ const k=i/4; ell(cx+u*(.08+k*.3),top-u*(.18+k*.18)+u*.06,u*.05,u*.08,.4,'#ffd23f'); } break; }
+  case 'apple': line([[cx,top+u*.04],[cx+u*.03,top-u*.14]],'#6a4a1a',lw*1.4); ell(cx+u*.14,top-u*.1,u*.13,u*.06,-.4,'#4ac84a'); break;
+  case 'snowcap': puffs([[cx-u*.18,top+u*.1,u*.13],[cx,top+u*.04,u*.16],[cx+u*.18,top+u*.1,u*.13]],'#fff'); break;
+  case 'beak': poly([[cx+dir*ww*.06,fy+fs*.22],[cx+dir*ww*.36,fy+fs*.34],[cx+dir*ww*.06,fy+fs*.46]],'#ffa820'); break;
+  case 'moss': puffs([[cx-u*.24,top+u*.08,u*.1],[cx-u*.08,top+u*.02,u*.12],[cx+u*.14,top+u*.06,u*.09]],'#5ab84a'); break;
+  case 'ninja': line([[cx-dir*ww*.4,fy-u*.02],[cx-dir*ww*.68,fy-u*.14]],'#2a2a4a',u*.07); line([[cx-dir*ww*.4,fy],[cx-dir*ww*.66,fy+u*.06]],'#2a2a4a',u*.07); break;
+  case 'pirate':{ g.beginPath(); g.moveTo(cx-u*.46,top+u*.16); g.quadraticCurveTo(cx-u*.3,top-u*.3,cx,top-u*.12); g.quadraticCurveTo(cx+u*.3,top-u*.3,cx+u*.46,top+u*.16); g.quadraticCurveTo(cx,top+u*.02,cx-u*.46,top+u*.16); g.closePath(); g.fillStyle='#2a2238'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); circ(cx,top+u*.0,u*.055,'#fff',false);
+    const ex=cx+fs*.28; line([[cx-ww*.4,fy-fs*.28],[cx+ww*.45,fy-fs*.05]],INK,lw*.8); circ(ex-fs*.02,fy,fs*.22,'#2a2238'); break; }
+  case 'robot': line([[cx,top+u*.02],[cx,top-u*.22]]); circ(cx,top-u*.26,u*.07,`hsl(50,100%,${55+Math.sin(t*8)*20}%)`); for(const d of [-1,1]) poly([[cx+d*ww*.5,by-hh*.62],[cx+d*ww*.62,by-hh*.62],[cx+d*ww*.62,by-hh*.38],[cx+d*ww*.5,by-hh*.38]],'#6a7888'); [[-.32,.16],[.32,.16],[-.32,.84],[.32,.84]].forEach(([a2,b])=>circ(cx+a2*ww,top+b*hh,u*.035,'#d8e0e8',false)); break;
+  case 'propeller':{ circ(cx,top+u*.04,u*.08,'#ff5a5a'); const k=Math.cos(t*24); line([[cx,top],[cx,top-u*.12]]); ell(cx,top-u*.14,u*.34*Math.max(.15,Math.abs(k)),u*.05,0,'#ffe03a'); break; }
+  case 'goggles': line([[cx-ww*.42,top+hh*.22],[cx+ww*.42,top+hh*.22]],'#7a4a1a',u*.07); for(const d of [-1,1]){ circ(cx+d*u*.14,top+hh*.2,u*.1,'#8ad8ff'); g.lineWidth=u*.04; g.strokeStyle='#7a4a1a'; g.stroke(); } break;
+  case 'acorn': g.beginPath(); g.arc(cx,top+u*.22,u*.42,P*1.08,P*1.92); g.closePath(); g.fillStyle='#7a4a1a'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); line([[cx,top-u*.2],[cx+u*.04,top-u*.3]],'#5a3a1a',lw*1.4); break;
+  case 'dome': circ(cx,by-hh*.52,ww*.66,'rgba(200,240,255,.22)'); g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=lw; g.beginPath(); g.arc(cx,by-hh*.52,ww*.52,-2.6,-1.9); g.stroke(); break;
+  case 'nightcap': hat(cx,top,'#3a4ab8','#ffe08a',u*.52,u*.12,'#ffe03a'); break;
+  case 'thundercloud':{ const y=top-u*.36+Math.sin(t*3)*u*.03; puffs([[cx-u*.16,y,u*.12],[cx,y-u*.06,u*.15],[cx+u*.16,y,u*.12]],'#9aa0b8'); if(Math.sin(t*5+F.ph)>.4) poly([[cx,y+u*.1],[cx-u*.08,y+u*.24],[cx,y+u*.24],[cx-u*.04,y+u*.36],[cx+u*.08,y+u*.2],[cx,y+u*.2]],'#ffe03a'); break; }
+  case 'candle':{ poly([[cx-u*.08,top+u*.08],[cx-u*.08,top-u*.26],[cx+u*.08,top-u*.26],[cx+u*.08,top+u*.08]],'#fff4e0'); const fl=Math.sin(t*14+F.ph)*.03; g.shadowColor='#ffb03a'; g.shadowBlur=u*.3; poly([[cx-u*.05,top-u*.28],[cx+fl*u,top-u*.48],[cx+u*.05,top-u*.28]],'#ffb03a',false); g.shadowBlur=0; break; }
+  case 'crayon': poly([[cx-ww*.36,top+hh*.16],[cx,top-u*.3],[cx+ww*.36,top+hh*.16]],c); poly([[cx-u*.08,top-u*.16],[cx,top-u*.3],[cx+u*.08,top-u*.16]],'#2a1440',false); break;
+  case 'shootstar':{ const x=cx+u*.22, y=top-u*.16; for(let i=1;i<4;i++) line([[x+u*.08*i,y-u*.08*i],[x+u*.16*i+u*.1,y-u*.16*i-u*.1]],`rgba(255,240,150,${.8-i*.2})`,u*.05); star(x,y,u*.15,5,.45,'#ffe03a'); break; }
+  case 'cape': g.beginPath(); g.moveTo(cx-ww*.3,by-hh*.78); g.lineTo(cx-ww*.78,by); g.lineTo(cx+ww*.78,by); g.lineTo(cx+ww*.3,by-hh*.78); g.closePath(); g.fillStyle='#3a1a4a'; g.fill(); g.strokeStyle=INK; g.lineWidth=lw; g.stroke(); break;
+  case 'devil': horns(cx,top,'#5a0a1a',true); break;
+  case 'flowercrown': for(let i=0;i<5;i++) flower(cx-ww*.3+i*ww*.15,top+u*.12,u*.09,['#fff','#ffe03a','#fff','#8ad8ff','#fff'][i],'#ff6a9a'); break;
+  }
+}
+function walker(F,cx,by,w,h,o){
+  const t=o.t||0, wob=Math.sin(t*8+(o.ph||0))*.06, flat=o.flat, dir=o.dir||-1;
+  let ww=flat?w*1.2:w*(1-wob*.5), hh=flat?h*.35:h*(1+wob);
+  if(F.s==='tall'){ ww*=.84; hh*=1.12; }
+  const s=F.s||'drop', top=s==='wide'?by-hh*.94:by-hh, fy=by-hh*(s==='wide'?.42:s==='round'||s==='box'?.5:.45), fs=w*(s==='wide'?.86:.8);
+  const as=flat?[]:(F.a||[]);
+  as.filter(a=>BACK.has(a)).forEach(a=>acc(a,F,cx,top,ww,hh,by,t,fy,fs,dir));
+  bodyPath(s,cx,by,ww,hh); g.fillStyle=F.c; g.fill();
+  if(F.p){ g.save(); bodyPath(s,cx,by,ww,hh); g.clip(); pattern(F.p,cx,by,ww,hh,F.c); if(as.includes('ninja')){ g.fillStyle='#2a2a4a'; g.fillRect(cx-ww,fy-fs*.3,ww*2,fs*.56); } g.restore(); }
+  else if(as.includes('ninja')){ g.save(); bodyPath(s,cx,by,ww,hh); g.clip(); g.fillStyle='#2a2a4a'; g.fillRect(cx-ww,fy-fs*.32,ww*2,fs*.58); g.restore(); }
+  bodyPath(s,cx,by,ww,hh); g.strokeStyle=INK; g.lineWidth=lw; g.stroke();
+  if(F.p!=='rainbow'&&F.p!=='gem'){ g.fillStyle='rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(cx-ww*.18,by-hh*.7,ww*.1,hh*.12,-.5,0,7); g.fill(); }
+  if(flat){ g.strokeStyle=INK; g.lineWidth=lw; g.beginPath(); g.moveTo(cx-w*.3,by-hh*.5); g.lineTo(cx-w*.1,by-hh*.5); g.moveTo(cx+w*.1,by-hh*.5); g.lineTo(cx+w*.3,by-hh*.5); g.stroke(); return; }
+  face(cx,fy,fs,F.e||'angry');
+  as.filter(a=>!BACK.has(a)).forEach(a=>acc(a,F,cx,top,ww,hh,by,t,fy,fs,dir));
+}
+function flyer(F,cx,cy,w,h,o){
+  const t=o.t||0, fl=Math.sin(t*16+(o.ph||0)), r=w*.38, wg=F.wing, cw=F.cw;
+  if(wg==='bat'||wg==='dragon'){ const k=wg==='dragon'?1.25:1; for(const d of [-1,1]) poly([[cx+d*w*.25,cy-h*.05],[cx+d*w*.95*k,cy-h*(.4-fl*.3)*k],[cx+d*w*.75*k,cy+h*.1],[cx+d*w*.55,cy],[cx+d*w*.4,cy+h*.12]],cw); }
+  else if(wg==='bird'){ for(const d of [-1,1]){ ell(cx+d*w*.6,cy-h*.1-fl*h*.15,w*.38,h*.2,d*(.3+fl*.35),cw); line([[cx+d*w*.45,cy-h*.08-fl*h*.12],[cx+d*w*.82,cy-h*.14-fl*h*.28]],'rgba(42,20,64,.35)',lw*.7); } }
+  else if(wg==='bug'||wg==='fairy'){ const col=wg==='bug'?'rgba(232,248,255,.85)':cw; for(const d of [-1,1]){ ell(cx+d*w*.5,cy-h*.35,w*.32,h*(.28+fl*.08),d*.5,col); if(wg==='fairy') ell(cx+d*w*.42,cy+h*.05,w*.22,h*.18,-d*.4,col); } if(wg==='fairy'&&Math.sin(t*6)>0) star(cx+w*.7,cy-h*.6,w*.08,4,.4,'#fff'); }
+  else if(wg==='butterfly'){ for(const d of [-1,1]){ ell(cx+d*w*.55,cy-h*.25,w*.36*(1-Math.abs(fl)*.4),h*.42,d*.3,cw); ell(cx+d*w*.45,cy+h*.25,w*.24*(1-Math.abs(fl)*.4),h*.26,-d*.3,cw); circ(cx+d*w*.6,cy-h*.3,w*.07,'#fff',false); } }
+  else if(wg==='dragonfly'){ for(const d of [-1,1]) for(const k of [-1,1]) ell(cx+d*w*.62,cy-h*.12+k*h*.12+fl*h*.05,w*.42,h*.09,k*.15*d,'rgba(224,244,255,.85)'); }
+  else if(wg==='fin'){ for(const d of [-1,1]) poly([[cx+d*w*.25,cy-h*.1],[cx+d*w*.9,cy-h*(.35+fl*.2)],[cx+d*w*.75,cy+h*.15],[cx+d*w*.3,cy+h*.12]],cw); }
+  else if(wg==='balloon'){ const bb=cy-h*1.25+Math.sin(t*2+(o.ph||0))*h*.05; for(const d of [-1,1]) line([[cx+d*r*.5,cy-r*.8],[cx+d*w*.08,bb+h*.4]],INK,lw*.7); ell(cx,bb,w*.42,h*.52,0,cw); ell(cx-w*.14,bb-h*.18,w*.08,h*.12,-.4,'rgba(255,255,255,.6)',false); }
+  if(F.a&&F.a.includes('horns2')) horns(cx,cy-r*1.02,'#ffd23f');
+  if(F.a&&F.a.includes('crest')) for(const k of [-.25,0,.25]) ell(cx+k*r*.9+r*.1,cy-r*1.1,r*.12,r*.32,k,F.cw==='#ff5a5a'?'#ffe03a':'#e8a05a');
+  if(F.a&&F.a.includes('antenna2')) for(const d of [-1,1]){ line([[cx+d*r*.3,cy-r*.85],[cx+d*r*.55,cy-r*1.4]]); circ(cx+d*r*.55,cy-r*1.4,r*.12,INK,false); }
+  if(F.s==='star') star(cx,cy,r*1.25,5,.55,F.c);
+  else { circ(cx,cy,r,F.c); if(F.p){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.clip(); pattern(F.p,cx,cy+r,r*2,r*2,F.c); g.restore(); circ(cx,cy,r,null); } }
+  if(wg==='ufo'){ ell(cx,cy+r*.45,r*1.7,r*.5,0,cw); for(let i=0;i<3;i++) circ(cx+(i-1)*r*.9,cy+r*.5,r*.14,Math.sin(t*6+i*2)>0?'#ffe03a':'#ff6a9a',false); }
+  face(cx,cy-r*.05,w*.62,F.e||'angry');
+  const a=F.a||[];
+  if(a.includes('fangs')) for(const d of [-1,1]) poly([[cx+d*r*.12,cy+r*.35],[cx+d*r*.22,cy+r*.35],[cx+d*r*.17,cy+r*.55]],'#fff',false);
+  if(a.includes('beak')) poly([[cx-r*.75,cy+r*.12],[cx-r*1.25,cy+r*.3],[cx-r*.75,cy+r*.5]],'#ffa820');
+  if(a.includes('reddot')) circ(cx,cy-r*.78,r*.22,'#e8203a');
+  if(a.includes('scarf')){ line([[cx-r*.9,cy+r*.55],[cx+r*.9,cy+r*.55]],'#e8323a',r*.28); line([[cx+r*.6,cy+r*.6],[cx+r*.9,cy+r*1.1]],'#e8323a',r*.22); }
+  if(a.includes('witch')){ const s=u; u=r*1.5; witch(cx,cy-r*.85,'#3a2a5a'); u=s; }
+}
+function spiky(F,cx,by,w,h,o){
+  const t=o.t||0, r=w*.42, cy=by-r, k=F.k||16, rot=t*((o.vx||-1)>0?3:-3), a=F.a||[];
+  if(a.includes('glow')){ g.shadowColor='#ff5a1a'; g.shadowBlur=u*(.3+.2*Math.sin(t*5)); }
+  if(a.includes('gear')){ const pts=[], st=P*2/k; for(let i=0;i<k;i++){ const a0=rot+i*st; [[a0,r*1.02],[a0+st*.12,r*1.38],[a0+st*.5,r*1.38],[a0+st*.62,r*1.02]].forEach(([an,rr])=>pts.push([cx+Math.cos(an)*rr,cy+Math.sin(an)*rr])); } poly(pts,F.c); }
+  else if(a.includes('star5')) star(cx,cy,r*1.6,5,.55,F.c,rot);
+  else { const pts=[]; for(let i=0;i<k*2;i++){ const an=i/(k*2)*P*2+rot, rr=i%2?r:r*1.45; pts.push([cx+Math.cos(an)*rr,cy+Math.sin(an)*rr]); } poly(pts,F.c); }
+  g.shadowBlur=0;
+  circ(cx,cy,r*.7,F.c2,false);
+  face(cx,cy,r*1.3,a.includes('nose')?'round':'angry');
+  if(a.includes('nose')) circ(cx-r*.05,cy+r*.32,r*.12,INK,false);
+}
+function ghost(F,cx,sy,w,h,o){
+  const t=o.t||0, a=F.a||[];
+  g.globalAlpha=.85+.15*Math.sin(t*3+(o.ph||0)); g.fillStyle=F.c; g.strokeStyle=F.c2; g.lineWidth=lw;
+  g.beginPath(); g.arc(cx,sy+h*.42,w*.45,P,0); g.lineTo(cx+w*.45,sy+h); for(let i=0;i<4;i++) g.quadraticCurveTo(cx+w*.45-(i+.5)*w*.225,sy+h*(i%2?1:.8),cx+w*.45-(i+1)*w*.225,sy+h); g.closePath(); g.fill(); g.stroke();
+  g.globalAlpha=1;
+  if(F.e==='one') face(cx,sy+h*.42,w*.75,'one');
+  else { g.fillStyle=INK; for(const d of [-1,1]){ g.beginPath(); g.ellipse(cx+d*w*.16,sy+h*.4,w*.07,w*.11,0,0,7); g.fill(); } g.fillStyle='#ff8ab0'; g.beginPath(); g.ellipse(cx,sy+h*.62,w*.1,w*.07,0,0,7); g.fill(); }
+  if(a.includes('bow')){ for(const d of [-1,1]) poly([[cx+w*.2,sy+h*.02],[cx+w*.2+d*w*.2,sy-h*.1],[cx+w*.2+d*w*.2,sy+h*.14]],'#ff6aa8'); circ(cx+w*.2,sy+h*.02,w*.06,'#ff6aa8'); }
+  if(a.includes('tenkan')) poly([[cx-w*.16,sy+h*.1],[cx+w*.16,sy+h*.1],[cx,sy+h*.26]],'#fff');
+  if(a.includes('witch')){ const s=u; u=w*.9; witch(cx,sy+h*.04,'#4a2a7a'); u=s; }
+}
+function boss(F,cx,by,w,h,o){
+  const t=o.t||0, wob=Math.sin(t*5)*.05, s=F.s||'drop'; let hh=h*(1+wob), ww=w*(1-wob*.5);
+  const a=F.a||[], top=by-hh, dir=o.dir||-1, s2=u; u=w*.42;
+  if(a.includes('cape')) acc('cape',F,cx,top,ww,hh,by,t,0,0,dir);
+  if(a.includes('dspikes')) acc('dspikes',F,cx,top,ww,hh,by,t,0,0,dir);
+  if(a.includes('devil')) acc('devil',F,cx,top+hh*.08,ww,hh,by,t,0,0,dir);
+  u=s2;
+  bodyPath(s,cx,by,ww,hh); g.fillStyle=F.c; g.fill(); g.strokeStyle=INK; g.lineWidth=u*.08; g.stroke();
+  g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx-ww*.2,by-hh*.72,ww*.08,hh*.1,-.5,0,7); g.fill();
+  face(cx,by-hh*(s==='box'?.5:.45),w*.7,'angry');
+  if(a.includes('robot')){ const s3=u; u=w*.42; acc('robot',F,cx,top-u*.5,ww,hh,by,t,0,0,dir); u=s3; }
+  const ct=by-hh*.98; crown(cx,ct,w);
+  if(a.includes('flowercrown')){ const s3=u; u=w*.42; acc('flowercrown',F,cx,ct-u*.16,ww,hh,by,t,0,0,dir); u=s3; }
+  if(o.hp!=null){ g.font=`${u*.6}px "Mochiy Pop One",sans-serif`; g.textAlign='center'; g.fillStyle='#ff6f9a'; g.fillText('♥'.repeat(Math.max(0,o.hp)),cx,ct-u*.75); }
+}
+// sx,sy: the top left of the enemy's box; w,h its size, in pixels. o: {T (tile size), t (time), ph, flat, dir, vx, hp}
+return function(ctx,id,sx,sy,w,h,o={}){
+  const F=FOES[id]; if(!F) return; g=ctx; u=o.T||w/.9; lw=u*.05; F.ph=o.ph||0;
+  ctx.save(); ctx.lineJoin='round';
+  const cx=sx+w/2;
+  if(F.t==='puni') walker(F,cx,sy+h,w,h,o);
+  else if(F.t==='pata') flyer(F,cx,sy+h/2,w,h,o);
+  else if(F.t==='toge') spiky(F,cx,sy+h,w,h,o);
+  else if(F.t==='obake') ghost(F,cx,sy,w,h,o);
+  else boss(F,cx,sy+h,w,h,o);
+  ctx.restore();
+};
+})();
+// a picture for the book, px square; dark = a silhouette
+function foeCanvas(id,px,dark,tm=.3){
+  const c=document.createElement('canvas'); c.width=c.height=px; const x=c.getContext('2d'), F=FOES[id];
+  const L={puni:[.4,.8,.9,.82],pata:[.34,.66,.9,.7],toge:[.44,.8,.9,.82],obake:[.5,.82,.95,.95],boss:[.2,.9,2.6,2.4]}[F.t];
+  const T=px*L[0], w=T*L[2], h=T*L[3]; drawFoe(x,id,px/2-w/2,px*L[1]-h,w,h,{T,t:tm,ph:0,dir:-1});
+  if(dark){ x.globalCompositeOperation='source-in'; x.fillStyle='#6a58b0'; x.fillRect(0,0,px,px); x.globalCompositeOperation='source-over'; }
+  return c;
+}
+
+// the enemies met go into the big book (だいぼうけんの てき); the ones met for the first time are shown at the goal
+const FS=foeStore(); let newFoes=[];
+function meetFoe(e){ const id=e.fid; if(id==null) return; if(!foeHas(FS,id)&&!newFoes.includes(id)) newFoes.push(id); if(!(FS.m[id]>0)){ FS.m[id]=1; foeSave(FS); } }
+function killFoe(e){ const id=e.fid; if(id==null) return; FS.k[id]=(FS.k[id]||0)+1; foeSave(FS); }
+
 // ---------- the stages ----------
 const ROWS=14, GY=12;
 // 60 worlds of 4 stages: 13-30 go round the year once, 31-42 go round it again, 43-60 are far-away places. list: the pieces a stage is built from; fly / ghost: how often a walker is a bat or a ghost instead
@@ -1150,10 +1393,12 @@ function mkEnemy(d){
   if(d.type==='obake'){ e.vx=-1; e.w=.95; e.h=.95; }
   if(d.type==='toge'){ e.vx=-1.2; }
   if(d.dir>0) e.vx=Math.abs(e.vx);
+  e.fid=d.type==='check'?null:foeId(d.type,stage>>2);
   if(d.type==='boss'){ e.w=2.6; e.h=2.4; e.y=GY-e.h; e.vx=-(1.6+Math.min(stage>>2,3)*.2); e.hp=3; e.inv=0; e.hopT=2.5; }
   return e;
 }
 function startStage(i,fromRoom){
+  if(!fromRoom) newFoes=[];
   stage=i; lvl=gen(i); map=lvl; coins=0; bossMet=false; bossDone=false;
   buyonN=curBuyon(i); sprite=buyonPic(buyonN,320); spriteKO=buyonPic(buyonN,320,'ko');
   spawnX=5.5; items=[]; parts=[]; bumps=[];
@@ -1190,7 +1435,7 @@ function bumpTile(tx,ty){
   else if(c==='B'&&P.big){ map.g[ty][tx]='.'; sfx.brk(); for(let i=0;i<4;i++) parts.push({k:'brick',x:tx+.25+(i%2)*.5,y:ty+.25+(i>>1)*.5,vx:(i%2?1:-1)*(2+Math.random()*2),vy:-8-(i>>1)*-3-Math.random()*3,life:1.2,t:0}); }
   else sfx.bump();
 }
-function knock(e){ e.alive=false; e.knocked=true; e.vy=-9; e.deadT=1.5; sfx.stomp(); parts.push({k:'pop',x:e.x+e.w/2,y:e.y,life:.4,t:0}); }
+function knock(e){ killFoe(e); e.alive=false; e.knocked=true; e.vy=-9; e.deadT=1.5; sfx.stomp(); parts.push({k:'pop',x:e.x+e.w/2,y:e.y,life:.4,t:0}); }
 function onPipe(kind){
   if(!P.on||P.plat) return null;
   const cxp=P.x+P.w/2;
@@ -1269,7 +1514,7 @@ function updateEnemies(dt){
   if(map.room) return;
   for(const e of ens){
     if(e.type==='check') continue;
-    if(!e.act&&e.x<camX+viewW+2) e.act=true;
+    if(!e.act&&e.x<camX+viewW+2){ e.act=true; meetFoe(e); }
     if(!e.act) continue;
     if(!e.alive){ e.deadT-=dt; if(e.knocked){ e.vy+=40*dt; e.y+=e.vy*dt; } continue; }
     if(e.type==='boss'){ updateBoss(e,dt); continue; }
@@ -1283,7 +1528,7 @@ function updateEnemies(dt){
     if(P.mode!=='play') continue;
     if(overlap(P,e,.12)){
       if(e.type!=='toge'&&P.vy>0&&P.prevB<=e.y+e.h*.6){
-        e.alive=false; e.deadT=.5; if(e.type!=='puni'){ e.knocked=true; e.vy=0; }
+        killFoe(e); e.alive=false; e.deadT=.5; if(e.type!=='puni'){ e.knocked=true; e.vy=0; }
         P.vy=keys.jump?-17:-12; P.y=e.y-P.h; sfx.stomp(); parts.push({k:'pop',x:e.x+e.w/2,y:e.y+e.h*.5,life:.4,t:0});
       }else hurt();
     }
@@ -1303,7 +1548,7 @@ function updateBoss(e,dt){
   if(overlap(P,e,.18)){
     if(P.vy>0&&P.prevB<=e.y+1.2){
       e.hp--; e.inv=1.3; P.vy=-18; P.y=e.y-P.h; sfx.hit(); parts.push({k:'pop',x:e.x+e.w/2,y:e.y,life:.5,t:0});
-      if(e.hp<=0){ e.alive=false; e.deadT=1.2; e.knocked=true; e.vy=-10; bossDone=true; sfx.boom(); say('bossko');
+      if(e.hp<=0){ killFoe(e); e.alive=false; e.deadT=1.2; e.knocked=true; e.vy=-10; bossDone=true; sfx.boom(); say('bossko');
         for(let y=2;y<GY;y++){ lvl.g[y][A.r]='.'; parts.push({k:'brick',x:A.r+.5,y:y+.5,vx:(Math.random()-.5)*6,vy:-6*Math.random(),life:1.2,t:0}); }
         for(let i=0;i<8;i++) setTimeout(()=>addCoin(1,e.x+e.w/2+(Math.random()-.5)*2,e.y),i*90); }
     }else if(e.vy>0&&e.y+e.h<P.y+P.h*.6) hurt();   // only landing on ブヨンさん hurts
@@ -2070,34 +2315,8 @@ function drawEnemy(e){
   if(sx<-w*2||sx>W+w) return;
   ctx.save();
   if(e.knocked){ ctx.translate(cxp,sy+h/2); ctx.scale(1,-1); ctx.translate(-cxp,-(sy+h/2)); }
-  if(e.type==='puni'){
-    const flat=!e.alive&&!e.knocked, wob=Math.sin(time*8+e.ph)*.06, hh=flat?h*.35:h*(1+wob), ww=flat?w*1.2:w*(1-wob*.5), by=sy+h;
-    ctx.fillStyle=WORLDS[wi].enemy; ctx.strokeStyle='#2a1440'; ctx.lineWidth=T*.05;
-    ctx.beginPath(); ctx.moveTo(cxp-ww/2,by); ctx.quadraticCurveTo(cxp-ww/2,by-hh*.9,cxp,by-hh); ctx.quadraticCurveTo(cxp+ww/2,by-hh*.9,cxp+ww/2,by); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(cxp-ww*.18,by-hh*.7,ww*.1,hh*.12,-.5,0,7); ctx.fill();
-    if(!flat) face(cxp,by-hh*.45,w*.8,true); else { ctx.strokeStyle='#2a1440'; ctx.beginPath(); ctx.moveTo(cxp-w*.3,by-hh*.5); ctx.lineTo(cxp-w*.1,by-hh*.5); ctx.moveTo(cxp+w*.1,by-hh*.5); ctx.lineTo(cxp+w*.3,by-hh*.5); ctx.stroke(); }
-  }else if(e.type==='pata'){
-    const fl=Math.sin(time*16+e.ph); ctx.fillStyle='#5a4a8a'; ctx.strokeStyle='#2a1440'; ctx.lineWidth=T*.04;
-    for(const d of [-1,1]){ ctx.beginPath(); ctx.moveTo(cxp+d*w*.25,sy+h*.45); ctx.lineTo(cxp+d*w*.95,sy+h*(.1+fl*.3)); ctx.lineTo(cxp+d*w*.75,sy+h*.6); ctx.lineTo(cxp+d*w*.55,sy+h*.5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle='#ffb84a'; ctx.beginPath(); ctx.arc(cxp,sy+h*.5,w*.38,0,7); ctx.fill(); ctx.stroke(); face(cxp,sy+h*.48,w*.62,true);
-  }else if(e.type==='obake'){
-    ctx.globalAlpha=.85+.15*Math.sin(time*3+e.ph); ctx.fillStyle='#f4f0ff'; ctx.strokeStyle='#5a3aa8'; ctx.lineWidth=T*.05;
-    ctx.beginPath(); ctx.arc(cxp,sy+h*.42,w*.45,Math.PI,0); ctx.lineTo(cxp+w*.45,sy+h); for(let i=0;i<4;i++) ctx.quadraticCurveTo(cxp+w*.45-(i+.5)*w*.225,sy+h*(i%2?1:.8),cxp+w*.45-(i+1)*w*.225,sy+h); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#2a1440'; for(const d of [-1,1]){ ctx.beginPath(); ctx.ellipse(cxp+d*w*.16,sy+h*.4,w*.07,w*.11,0,0,7); ctx.fill(); } ctx.fillStyle='#ff8ab0'; ctx.beginPath(); ctx.ellipse(cxp,sy+h*.62,w*.1,w*.07,0,0,7); ctx.fill();
-  }else if(e.type==='toge'){
-    const by=sy+h, r=w*.42, cy=by-r; ctx.fillStyle='#e85a3a'; ctx.strokeStyle='#2a1440'; ctx.lineWidth=T*.04;
-    ctx.beginPath(); for(let i=0;i<16;i++){ const a=i/16*Math.PI*2+time*(e.vx>0?3:-3), rr2=i%2?r:r*1.45; ctx.lineTo(cxp+Math.cos(a)*rr2,cy+Math.sin(a)*rr2); } ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#ffd0a0'; ctx.beginPath(); ctx.arc(cxp,cy,r*.7,0,7); ctx.fill(); face(cxp,cy,r*1.3,true);
-  }else if(e.type==='boss'){
-    if(e.inv>0&&Math.floor(time*12)%2) { ctx.restore(); return; }
-    const wob=Math.sin(time*5)*.05, by=sy+h, hh=h*(1+wob), ww=w*(1-wob*.5);
-    ctx.fillStyle=WORLDS[wi].enemy; ctx.strokeStyle='#2a1440'; ctx.lineWidth=T*.08;
-    ctx.beginPath(); ctx.moveTo(cxp-ww/2,by); ctx.quadraticCurveTo(cxp-ww/2,by-hh*.9,cxp,by-hh); ctx.quadraticCurveTo(cxp+ww/2,by-hh*.9,cxp+ww/2,by); ctx.closePath(); ctx.fill(); ctx.stroke();
-    face(cxp,by-hh*.45,w*.7,true);
-    // a crown of leaves, its own
-    ctx.fillStyle='#ffd23f'; ctx.beginPath(); const ct=by-hh*.98; ctx.moveTo(cxp-w*.3,ct+T*.1); for(let i=0;i<=4;i++) ctx.lineTo(cxp-w*.3+i*w*.15,ct-(i%2?T*.15:T*.6)); ctx.lineTo(cxp+w*.3,ct+T*.1); ctx.closePath(); ctx.fill(); ctx.lineWidth=T*.05; ctx.stroke();
-    ctx.font=`${T*.6}px "Mochiy Pop One",sans-serif`; ctx.textAlign='center'; ctx.fillStyle='#ff6f9a'; ctx.fillText('♥'.repeat(Math.max(0,e.hp)),cxp,ct-T*.75);
-  }
+  if(e.type==='boss'&&e.inv>0&&Math.floor(time*12)%2){ ctx.restore(); return; }
+  drawFoe(ctx,e.fid,sx,sy,w,h,{T,t:time,ph:e.ph,flat:e.type==='puni'&&!e.alive&&!e.knocked,dir:e.vx>0?1:-1,vx:e.vx,hp:e.type==='boss'?e.hp:null});
   ctx.restore();
 }
 function drawKinoko(it){
@@ -2188,8 +2407,10 @@ function goalReached(){
     const pn=panel(`<h2><small>${stageName(stage)} クリア！</small>ゴール！</h2>
       <canvas class="who pop" width="340" height="340" role="img" aria-label="${b.n}"></canvas>
       <p><b>${b.n}</b> が<br>ずかんに はいったよ！</p><p>${b.f}</p><p>コイン ${coins}まい</p>
+      ${newFoes.length?`<p class="nfh">あたらしく あった てきも ずかんに はいったよ</p><div class="nfl">${newFoes.map(id=>`<figure><canvas width="120" height="120" data-f="${id}" role="img" aria-label="${FOES[id].n}"></canvas><figcaption>${FOES[id].n}</figcaption></figure>`).join('')}</div>`:''}
       <div class="btns"><button class="btn" id="next">つぎの めんへ</button></div>`);
     pn.querySelector('canvas').getContext('2d').drawImage(buyonPic(buyonN,340,null,true),0,0);
+    pn.querySelectorAll('canvas[data-f]').forEach(c=>c.getContext('2d').drawImage(foeCanvas(+c.dataset.f,120),0,0));
     pn.querySelector('#next').onclick=()=>homework();
     pn.querySelector('#next').focus({preventScroll:true});
     say('goal');
@@ -2255,7 +2476,7 @@ function loop(now){ requestAnimationFrame(loop);
 }
 resize();
 if(hwPending){ stage=Math.max(0,Math.min(LASTSTAGE,best-1)); map=null; homework(); }
-else showIntro(Math.min(LASTSTAGE,best),true);
+else{ const q=parseInt(new URLSearchParams(location.search).get('stage'),10); showIntro(q>=0&&q<=Math.min(LASTSTAGE,best)?q:Math.min(LASTSTAGE,best),true); }
 requestAnimationFrame(loop);
 })();
 </script>
