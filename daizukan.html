@@ -139,7 +139,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
   <div class="tabs" role="tablist" aria-label="ゲームで わける"></div>
   <div class="jump"><button type="button" id="toNewest">ブヨンさんの さいしんへ ↓</button></div>
   <div id="books"></div>
-  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ。だいぼうけんで あった てきも、ずかんに はいるよ。まだの てきは、ながおしで のぞけるよ</p>
+  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、6もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ。だいぼうけんで あった てきも、ずかんに はいるよ。まだの てきは、ながおしで のぞけるよ</p>
 </main>
 
 <script>
@@ -1024,7 +1024,7 @@ function buyonSection(){
   const grid=sec.querySelector('.bgrid');
   BUYONS.forEach((b,i)=>{
     const st=i+1, got=hasBuyon(st), mo=monoBuyon(st), bt=document.createElement('button');
-    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ たおしていない ブヨンさん。3もん といたら てに はいる');
+    bt.className=(got?'on':mo?'mono':'')+(st%5===0?' boss':''); bt.setAttribute('aria-label',got?b.n:mo?b.n+'（みつけた。まだ モノクロ。6もん といたら てに はいる）':'まだ たおしていない ブヨンさん。6もん といたら てに はいる');
     // drawn only near the screen (3270 canvases at once is too much for an iPad), and let go again far away
     bt._mk=()=>{ const c=buyonCanvas(st,360,!got&&!mo); if(mo) c.style.filter='grayscale(1)'; return c; }; lazyIO().observe(bt);
     const lab=document.createElement('span'); if(got||mo){ lab.className='nm'; lab.textContent=b.n; } else { lab.className='q'; lab.textContent='？？？'; } bt.appendChild(lab);
@@ -1067,7 +1067,7 @@ const picStyle=wi=>{ const m=KICONS[wi/20|0], f=wi%20, r=m.fw/m.fh;
 let lastPQ='';
 function sixAround(ans,lo,hi){ return [ans,...[1,-1,2,-2,3,-3,4,-4,5,-5].map(d=>ans+d).filter(n=>n>=lo&&n<=hi).slice(0,5)].sort(()=>Math.random()-.5); }
 // one question: たしざん, ひきざん or よんで えらぼう, like the homework after a stage
-function peekQ(k){
+function peekQ(k,used){
   let q;
   do{
     if(k==='sum'){ const a=1+(Math.random()*9|0), b=1+(Math.random()*9|0); q={k,id:k+a+b,text:`${a} ＋ ${b} ＝ ？`,done:`${a} ＋ ${b} ＝ ${a+b}`,label:`${a} たす ${b} は？`,ans:a+b,ch:sixAround(a+b,2,18),voice:[`a/shuri/v/q_${a}_${b}.m4a`],rv:[`a/shuri/v/a_${a}_${b}.m4a`]}; }
@@ -1076,11 +1076,11 @@ function peekQ(k){
       const w=[...KWORDS[wi]], score=j=>{ const v=[...KWORDS[j]]; let n=0; v.forEach((c,i)=>{ if(w[i]===c) n+=2; else if(w.includes(c)) n+=1; }); return n-(v.length===w.length?0:2)+Math.random()*1.5; };
       const others=KWORDS.map((x,j)=>j).filter(j=>j!==wi&&KWORDS[j]!==KWORDS[wi]).sort((a,b)=>score(b)-score(a)).slice(0,2);
       q={k,id:k+wi,word:w,label:KWORDS[wi],ans:wi,ch:[wi,...others].sort(()=>Math.random()-.5),voice:[],rv:[`a/kana/w/w_${wi}.m4a`]}; }
-  }while(q.id===lastPQ);
-  lastPQ=q.id; return q;
+  }while(q.id===lastPQ||(used&&used.has(q.id)));
+  lastPQ=q.id; if(used) used.add(q.id); return q;
 }
-const GET=['sum','hiki','read'], GETNAME={sum:'たしざん',hiki:'ひきざん',read:'ひらがな'};
-// a card that is not in the book yet: three questions (たしざん, ひきざん, ひらがな) bring it in.
+const GET=['sum','sum','hiki','hiki','read','read'], GETNAME={sum:'たしざん',hiki:'ひきざん',read:'ひらがな'};
+// a card that is not in the book yet: six questions (たしざん ×2, ひきざん ×2, ひらがな ×2. 2026-12-30) bring it in.
 // o: {no, rare, name, feat, pic(dark), mono, who:'ブヨンさん'|'おばけ', v:{q,mono,ok}, nameV, record()}
 function getCard(o,from){
   closeCard(true); cardReturn=from||cardReturn;
@@ -1093,11 +1093,11 @@ function getCard(o,from){
   const card=m.querySelector('.card'), sil=o.pic(!mo); sil.setAttribute('role','img'); sil.setAttribute('aria-label',mo?o.name+'（モノクロ）':'まだ みえない '+o.who); if(mo) sil.style.filter='grayscale(1)';
   card.insertBefore(sil,m.querySelector('h3')); if(mo) fitName(m.querySelector('#cardName'),o.name);
   const box=m.querySelector('.pq');
-  let stepI=0;
-  const prog=()=>`<span class="prog" aria-label="3もん ちゅう ${stepI+1}もんめ">${GET.map((_,i)=>i<=stepI?'●':'○').join('')}</span>`;
+  let stepI=0; const used=new Set();
+  const prog=()=>`<span class="prog" aria-label="${GET.length}もん ちゅう ${stepI+1}もんめ">${GET.map((_,i)=>i<=stepI?'●':'○').join('')}</span>`;
   const ask=first=>{
-    const q=peekQ(GET[stepI]);
-    box.innerHTML=`<p class="lead">${first?(mo?'3もん といたら、いろが つくよ！':`この ${o.who}、ほしい？<br>3もん といたら、てに はいるよ！`):'あたらしい もんだいだよ'}</p><p class="kind">${GETNAME[q.k]} ${prog()}</p>
+    const q=peekQ(GET[stepI],used);
+    box.innerHTML=`<p class="lead">${first?(mo?'6もん といたら、いろが つくよ！':`この ${o.who}、ほしい？<br>6もん といたら、てに はいるよ！`):'あたらしい もんだいだよ'}</p><p class="kind">${GETNAME[q.k]} ${prog()}</p>
       ${q.k==='read'?`<div class="rword" aria-label="${q.label}">${q.word.map(c=>`<span class="kc">${c}</span>`).join('')}</div><p class="msg">この ことばの えは どれかな？</p>`
         :`<div class="sum" aria-label="${q.label}">${q.text}</div><p class="msg">こたえは どれかな？</p>`}
       <div class="ch">${q.ch.map(n=>q.k==='read'?`<button class="pick" data-n="${n}" aria-label="${KWORDS[n]}"><span class="kpic" style="${picStyle(n)}"></span><small></small></button>`:`<button data-n="${n}">${n}</button>`).join('')}</div>`;
@@ -1140,8 +1140,8 @@ function chooseBuyon(st,from,mo=false,got=false){
   m.innerHTML=`<div class="card choose" role="dialog" aria-modal="true" aria-labelledby="cardName">
     <div class="no">ブヨンさん No.${String(st).padStart(2,'0')}</div><div class="rare">${st%5===0?'★★★ ボス！':'パンチ ステージ '+st}</div>
     <h3 id="cardName">${mo||got?'':'？？？'}</h3><p class="how2">${got?'もういちど たたかう？':'どうやって ゲットする？'}</p>
-    <div class="ways">${got?`<button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで あそぶ<small>やっつけて、3もん とく</small></button></div>`:`<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>3もん とく</small></button>
-      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ゲット<small>やっつけて、3もん とく</small></button></div>`}
+    <div class="ways">${got?`<button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで あそぶ<small>やっつけて、6もん とく</small></button></div>`:`<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>6もん とく</small></button>
+      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ゲット<small>やっつけて、6もん とく</small></button></div>`}
     <div class="row"><button class="btn sub" id="cardClose">とじる</button></div>
   </div>`;
   const big=buyonCanvas(st,520,false); big.setAttribute('role','img'); big.setAttribute('aria-label',mo||got?b.n:'まだ ずかんに いない ブヨンさん'); big.className='pop';
@@ -1160,8 +1160,8 @@ function chooseGhost(set,id,from,mo=false,got=false){
   m.innerHTML=`<div class="card choose" role="dialog" aria-modal="true" aria-labelledby="cardName">
     <div class="no">${S.name} No.${String(id+1).padStart(3,'0')}</div><div class="rare">${stars(g.r)}${g.r===3?' レア！':''}</div>
     <h3 id="cardName">${got||mo?'':'？？？'}</h3><p class="how2">${got?'もういちど たたかう？':'どうやって ゲットする？'}</p>
-    <div class="ways">${got?'':'<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>3もん とく</small></button>'}
-      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ${got?'あそぶ':'ゲット'}<small>やっつけて、3もん とく</small></button></div>
+    <div class="ways">${got?'':'<button class="btn" id="wayHw"><span aria-hidden="true">✏️</span>しゅくだいで ゲット<small>6もん とく</small></button>'}
+      <button class="btn" id="wayPunch"><span aria-hidden="true">🥊</span>パンチで ${got?'あそぶ':'ゲット'}<small>やっつけて、6もん とく</small></button></div>
     <div class="row"><button class="btn sub" id="cardClose">とじる</button></div>
   </div>`;
   const big=ghostCanvas(set,id,!got&&!mo,520); big.setAttribute('role','img'); big.setAttribute('aria-label',got||mo?g.n:'まだ みつけていない おばけ'); if(mo) big.style.filter='grayscale(1)'; big.className='pop';
@@ -1659,7 +1659,7 @@ function render(){
     const grid=sec.querySelector('.grid');
     s.ghosts.forEach((g,i)=>{
       const got=has(s.id,i), mo=isMono(s.id,i), b=document.createElement('button');
-      b.className=(got?'on':mo?'mono':'')+(g.r===3?' r3':''); b.setAttribute('aria-label',got?g.n:mo?g.n+'（しゅりけんで みつけた。まだ モノクロ。3もん といたら てに はいる）':'まだ みつけていない おばけ。3もん といたら てに はいる');
+      b.className=(got?'on':mo?'mono':'')+(g.r===3?' r3':''); b.setAttribute('aria-label',got?g.n:mo?g.n+'（しゅりけんで みつけた。まだ モノクロ。6もん といたら てに はいる）':'まだ みつけていない おばけ。6もん といたら てに はいる');
       b.appendChild(ghostSprite(s.id,i,!got&&!mo));
       b.dataset.g=s.id+'-'+i; holdPeek(b,()=>chooseGhost(s.id,i,b,mo,got));
       b.addEventListener('click',e=>{ if(b._held){ b._held=false; e.preventDefault(); return; } if(got){ openCard(s.id,i,b); say([`${s.id}:n:${i}`]); } else peekGhost(s.id,i,b,mo); });
@@ -1720,5 +1720,157 @@ addEventListener('keydown',e=>{ if(!cardEl) return; if(e.key==='Escape') closeCa
 })();
 // coming back with the back button shows the page as it was: read the records again
 addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
+})();
+</script>
+<script>
+// ---------- 「がめんが ちかすぎるよ」: every 10 minutes of play, on every page of おばけゲームズ (2026-12-30) ----------
+// The build puts this at the end of every page. Seconds of visible time add up in localStorage 'og-eye-acc',
+// shared by all the pages, so going from game to game does not start the count again. At 600 s a full-screen
+// question comes up: はい closes it and starts the count again; いいえ asks again.
+// While it is open: window.__eyeOpen is true, and window gets 'eyeopen' / 'eyeclose', so the games can pause.
+// The voice: the clips recorded for the piranha game (a/eye/*.m4a), played through this script's own AudioContext,
+// which the first touch or key unlocks (iOS Safari plays nothing that a touch did not start).
+(function(){
+  if(window.__eyeInit) return; window.__eyeInit=true;
+  const KEY='og-eye-acc', LIMIT=600, DIR='a/eye/';
+  window.__eyeOpen=false;
+  const readAcc=()=>{ try{ return +localStorage.getItem(KEY)||0; }catch(e){ return 0; } };
+  const writeAcc=v=>{ try{ localStorage.setItem(KEY,String(Math.round(v*10)/10)); }catch(e){} };
+
+  // ---- sound ----
+  let ac=null, unlocked=false, pendingVoice=null, seqTok=0, curSrc=null;
+  const bufs={}, raw={};
+  ['near','nearq','nearyes','nearno'].forEach(k=>{ try{ raw[k]=fetch(DIR+k+'.m4a').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null); }catch(e){ raw[k]=Promise.resolve(null); } });
+  function getBuf(k){
+    if(bufs[k]) return Promise.resolve(bufs[k]);
+    return (raw[k]||Promise.resolve(null)).then(ab=>{ if(!ab||!ac) return null;
+      return new Promise(res=>{ try{ ac.decodeAudioData(ab.slice(0),b=>{ bufs[k]=b; res(b); },()=>res(null)); }catch(e){ res(null); } }); });
+  }
+  function unlock(){
+    try{
+      if(!ac){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; ac=new C(); }
+      if(ac.state!=='running') ac.resume().catch(()=>{});
+      // a silent blip inside the touch makes iOS let the context play
+      if(!unlocked){ const b=ac.createBuffer(1,1,22050), s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); unlocked=true; }
+    }catch(e){}
+    if(pendingVoice&&window.__eyeOpen){ const p=pendingVoice; pendingVoice=null; say(p); }
+    else pendingVoice=null;
+  }
+  ['pointerdown','touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,unlock,{capture:true,passive:true}));
+  function stopVoice(){ seqTok++; if(curSrc){ try{ curSrc.onended=null; curSrc.stop(); }catch(e){} curSrc=null; } }
+  function chime(){
+    if(!ac||ac.state!=='running') return;
+    const t=ac.currentTime;
+    [[880,0],[1318.5,.16]].forEach(([f,d])=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t+d); g.gain.linearRampToValueAtTime(.12,t+d+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d+.6);
+      o.connect(g); g.connect(ac.destination); o.start(t+d); o.stop(t+d+.65); });
+  }
+  // play the clips one after another; if the sound is not unlocked yet, keep them for the first touch
+  function say(keys){
+    stopVoice();
+    if(!ac){ pendingVoice=keys; return; }
+    const tok=seqTok;
+    if(ac.state!=='running'){
+      // try to wake it (after a while in the background iOS suspends it); if it will not, wait for the next touch
+      pendingVoice=keys;
+      ac.resume().then(()=>{ if(tok===seqTok&&ac.state==='running'&&pendingVoice===keys){ pendingVoice=null; say(keys); } }).catch(()=>{});
+      return;
+    }
+    let chain=Promise.resolve();
+    keys.forEach(k=>{ chain=chain.then(()=>tok!==seqTok?null:getBuf(k).then(b=>new Promise(res=>{
+      if(!b||tok!==seqTok){ res(); return; }
+      const s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); curSrc=s;
+      s.onended=()=>{ if(curSrc===s) curSrc=null; setTimeout(res,180); }; s.start();
+    }))); });
+  }
+
+  // ---- the look ----
+  const css=document.createElement('style');
+  css.textContent=`
+#og-eye{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(6,4,20,.86);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);overflow:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#og-eye[hidden]{display:none}
+#og-eye .og-nw{display:inline-block;white-space:nowrap}
+#og-eye .og-p{box-sizing:border-box;width:min(600px,100%);margin:auto;padding:clamp(18px,4vw,34px) clamp(16px,4vw,36px);border-radius:32px;text-align:center;
+  background:linear-gradient(#fff9e8,#ffe9b8);color:#3a1d00;box-shadow:0 16px 48px rgba(0,0,0,.55),inset 0 0 0 4px #ffb43a;
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;font-weight:800}
+#og-eye .og-face{font-size:clamp(56px,14vw,84px);line-height:1;margin:0 0 6px}
+#og-eye h2{margin:0 0 12px;font:400 clamp(26px,7vw,44px)/1.4 "Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;color:#c2410c;letter-spacing:.04em}
+#og-eye .og-q{margin:6px 0 4px;font:400 clamp(22px,6vw,34px)/1.4 "Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;color:#1d4ed8}
+#og-eye .og-msg{min-height:1.5em;margin:4px 0 10px;font-size:clamp(18px,4.6vw,26px);color:#b91c1c}
+#og-eye .og-btns{display:flex;flex-wrap:wrap;gap:clamp(12px,4vw,28px);justify-content:center;margin-top:8px}
+#og-eye button{min-width:min(160px,40vw);min-height:72px;padding:12px 28px;border:0;border-radius:999px;cursor:pointer;
+  font:400 clamp(28px,7vw,38px)/1 "Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;letter-spacing:.08em}
+#og-eye .og-yes{color:#073b1c;background:linear-gradient(#b8ffcf,#3fcf78);box-shadow:0 6px 0 #1a7a40,0 12px 22px rgba(0,0,0,.3)}
+#og-eye .og-no{color:#fff;background:linear-gradient(#7fb4ff,#2f6fed);box-shadow:0 6px 0 #1b3f8f,0 12px 22px rgba(0,0,0,.3)}
+#og-eye button:active{transform:translateY(3px)}
+#og-eye button:focus-visible{outline:5px solid #fff;outline-offset:4px;box-shadow:0 0 0 9px #c2410c}
+@media (prefers-reduced-motion:no-preference){#og-eye .og-face{animation:og-eye-b 1.6s ease-in-out infinite}}
+@keyframes og-eye-b{50%{transform:scale(1.08)}}`;
+  document.head.appendChild(css);
+
+  let root=null, openedAt=0, saved=[], prevFocus=null, mo=null;
+  const others=()=>[...document.body.children].filter(el=>el!==root&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE');
+  function setInert(el){ if(saved.some(s=>s.el===el)) return; saved.push({el,was:el.inert}); el.inert=true; }
+  function trapKeys(e){
+    if(!window.__eyeOpen) return;
+    const bs=[...root.querySelectorAll('button')];
+    if(e.key==='Tab'){ e.preventDefault(); const i=bs.indexOf(document.activeElement); bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus(); }
+    else if(!bs.includes(document.activeElement)){ bs[0].focus(); }
+    // the game behind must not get the keys (Enter / Space still press the button in focus)
+    e.stopPropagation();
+  }
+  function open(){
+    if(window.__eyeOpen||document.visibilityState!=='visible'||!document.body) return;
+    window.__eyeOpen=true; openedAt=performance.now(); prevFocus=document.activeElement;
+    root=document.createElement('div'); root.id='og-eye';
+    root.setAttribute('role','alertdialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-labelledby','og-eye-h'); root.setAttribute('aria-describedby','og-eye-q');
+    root.innerHTML=`<div class="og-p"><div class="og-face" aria-hidden="true">👀</div>
+      <h2 id="og-eye-h"><span class="og-nw">がめんが</span> <span class="og-nw">ちかすぎるよ。</span><br><span class="og-nw">はなれて</span> <span class="og-nw">みようね。</span></h2>
+      <p class="og-q" id="og-eye-q">はなれましたか？</p><p class="og-msg" id="og-eye-m" aria-live="polite"></p>
+      <div class="og-btns"><button type="button" class="og-yes" id="og-eye-y">はい</button><button type="button" class="og-no" id="og-eye-n">いいえ</button></div></div>`;
+    // taps on the question do not reach the game behind
+    ['pointerdown','pointerup','pointermove','touchstart','touchend','mousedown','mouseup','click','contextmenu'].forEach(ev=>root.addEventListener(ev,e=>e.stopPropagation()));
+    saved=[]; others().forEach(setInert);
+    document.body.appendChild(root);
+    // a page that opens something new while this is up (a card, a panel) gets it made inert too
+    mo=new MutationObserver(()=>others().forEach(setInert)); mo.observe(document.body,{childList:true});
+    window.addEventListener('keydown',trapKeys,true);
+    root.querySelector('#og-eye-y').onclick=()=>{ if(performance.now()-openedAt<800) return; close(); };
+    root.querySelector('#og-eye-n').onclick=()=>{ if(performance.now()-openedAt<800) return; const m=root.querySelector('#og-eye-m'); m.textContent='もうすこし はなれてね。'; say(['nearno','nearq']); };
+    root.querySelector('#og-eye-y').focus({preventScroll:true});
+    window.dispatchEvent(new Event('eyeopen'));
+    chime(); say(['near','nearq']);
+  }
+  function close(){
+    if(!window.__eyeOpen) return;
+    writeAcc(0); lastTick=performance.now();
+    if(mo){ mo.disconnect(); mo=null; }
+    window.removeEventListener('keydown',trapKeys,true);
+    saved.forEach(s=>{ s.el.inert=s.was; }); saved=[];
+    if(root){ root.remove(); root=null; }
+    window.__eyeOpen=false; pendingVoice=null;
+    say(['nearyes']);
+    try{ if(prevFocus&&prevFocus.focus&&document.contains(prevFocus)) prevFocus.focus({preventScroll:true}); }catch(e){}
+    window.dispatchEvent(new Event('eyeclose'));
+  }
+
+  // ---- the count: about every 2 s, only while the page is in front ----
+  let lastTick=performance.now();
+  function tick(){
+    const now=performance.now(), d=Math.min(4,(now-lastTick)/1000); lastTick=now;
+    if(document.visibilityState!=='visible'||window.__eyeOpen) return;
+    const acc=readAcc()+d; writeAcc(acc);
+    if(acc>=LIMIT) open();
+  }
+  setInterval(tick,2000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'){ lastTick=performance.now(); if(readAcc()>=LIMIT) open(); }
+    else{ tick(); }
+  });
+  window.addEventListener('pagehide',()=>{ if(document.visibilityState==='visible') tick(); });
+  // already at the limit (the count came from another page): ask right away
+  const first=()=>{ if(readAcc()>=LIMIT) open(); };
+  if(document.body) first(); else document.addEventListener('DOMContentLoaded',first);
 })();
 </script>
