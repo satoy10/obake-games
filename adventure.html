@@ -964,16 +964,15 @@ FOES.forEach((f,i)=>{ f.id=i; if(!f.c) f.c=WINFO[i].c; f.w=[]; });
 WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ if(t==='pata'&&!w.p||t==='obake'&&!w.o||t==='toge'&&!w.t) return; FOES[foeId(t,wi)].w.push(wi); }));
 // the book's order: as they first come along the adventure
 const FOEORDER=[]; WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ const id=foeId(t,wi); if(FOES[id].w[0]===wi) FOEORDER.push(id); }));
-// met = {id:1}, kills = {id:n}. Stages cleared before the book knew the enemies count too (frozen at the first visit):
-// a world's own プニ from its first stage, the rest once the whole world is cleared.
+// met = {id:1}, kills = {id:n}. Only enemies really met count (2026-12-30: the book starts empty, so it is filled from 1-1 again;
+// what the first version had put in, including the stages cleared before it, is wiped once).
 function foeStore(){
-  let m={}, k={}, b0=0;
-  try{ m=JSON.parse(localStorage.getItem('bya-foes')||'{}')||{}; k=JSON.parse(localStorage.getItem('bya-foek')||'{}')||{};
-    let s=localStorage.getItem('bya-foe0'); if(s===null){ s=String(+localStorage.getItem('bya-best')||0); localStorage.setItem('bya-foe0',s); } b0=+s||0; }catch(e){}
-  return {m,k,b0};
+  let m={}, k={};
+  try{ if(localStorage.getItem('bya-foev')!=='2'){ ['bya-foes','bya-foek','bya-foe0'].forEach(x=>localStorage.removeItem(x)); localStorage.setItem('bya-foev','2'); }
+    m=JSON.parse(localStorage.getItem('bya-foes')||'{}')||{}; k=JSON.parse(localStorage.getItem('bya-foek')||'{}')||{}; }catch(e){}
+  return {m,k};
 }
-const foeRetro=(id,b0)=>FOES[id].w.some(w=>FOES[id].t==='puni'?b0>=w*4+1:b0>=w*4+4);
-function foeHas(S,id){ return S.m[id]>0||foeRetro(id,S.b0); }
+function foeHas(S,id){ return S.m[id]>0; }
 function foeSave(S){ try{ localStorage.setItem('bya-foes',JSON.stringify(S.m)); localStorage.setItem('bya-foek',JSON.stringify(S.k)); }catch(e){} }
 
 const drawFoe=(()=>{

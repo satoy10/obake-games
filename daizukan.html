@@ -139,7 +139,7 @@ section h2 span{font-family:var(--f-round);font-weight:800;font-size:15px;color:
   <div class="tabs" role="tablist" aria-label="ゲームで わける"></div>
   <div class="jump"><button type="button" id="toNewest">ブヨンさんの さいしんへ ↓</button></div>
   <div id="books"></div>
-  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ。だいぼうけんで あった てきも、ずかんに はいるよ</p>
+  <p class="legend">つかまえた おばけを タッチすると、おおきく みられるよ。まだの おばけや ブヨンさんも、3もん といたら てに はいるよ。まだの ブヨンさんは、ながおし している あいだだけ、いろが みえるよ。だいぼうけんで あった てきも、ずかんに はいるよ。まだの てきは、ながおしで のぞけるよ</p>
 </main>
 
 <script>
@@ -1198,16 +1198,15 @@ FOES.forEach((f,i)=>{ f.id=i; if(!f.c) f.c=WINFO[i].c; f.w=[]; });
 WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ if(t==='pata'&&!w.p||t==='obake'&&!w.o||t==='toge'&&!w.t) return; FOES[foeId(t,wi)].w.push(wi); }));
 // the book's order: as they first come along the adventure
 const FOEORDER=[]; WINFO.forEach((w,wi)=>FOETYPES.forEach(t=>{ const id=foeId(t,wi); if(FOES[id].w[0]===wi) FOEORDER.push(id); }));
-// met = {id:1}, kills = {id:n}. Stages cleared before the book knew the enemies count too (frozen at the first visit):
-// a world's own プニ from its first stage, the rest once the whole world is cleared.
+// met = {id:1}, kills = {id:n}. Only enemies really met count (2026-12-30: the book starts empty, so it is filled from 1-1 again;
+// what the first version had put in, including the stages cleared before it, is wiped once).
 function foeStore(){
-  let m={}, k={}, b0=0;
-  try{ m=JSON.parse(localStorage.getItem('bya-foes')||'{}')||{}; k=JSON.parse(localStorage.getItem('bya-foek')||'{}')||{};
-    let s=localStorage.getItem('bya-foe0'); if(s===null){ s=String(+localStorage.getItem('bya-best')||0); localStorage.setItem('bya-foe0',s); } b0=+s||0; }catch(e){}
-  return {m,k,b0};
+  let m={}, k={};
+  try{ if(localStorage.getItem('bya-foev')!=='2'){ ['bya-foes','bya-foek','bya-foe0'].forEach(x=>localStorage.removeItem(x)); localStorage.setItem('bya-foev','2'); }
+    m=JSON.parse(localStorage.getItem('bya-foes')||'{}')||{}; k=JSON.parse(localStorage.getItem('bya-foek')||'{}')||{}; }catch(e){}
+  return {m,k};
 }
-const foeRetro=(id,b0)=>FOES[id].w.some(w=>FOES[id].t==='puni'?b0>=w*4+1:b0>=w*4+4);
-function foeHas(S,id){ return S.m[id]>0||foeRetro(id,S.b0); }
+function foeHas(S,id){ return S.m[id]>0; }
 function foeSave(S){ try{ localStorage.setItem('bya-foes',JSON.stringify(S.m)); localStorage.setItem('bya-foek',JSON.stringify(S.k)); }catch(e){} }
 
 const drawFoe=(()=>{
@@ -1440,32 +1439,32 @@ function foeSection(){
     bt.className=(got?'on':'')+(F.t==='boss'?' boss':''); bt.setAttribute('aria-label',got?F.n:'まだ あっていない てき');
     bt._mk=()=>foeCanvas(id,200,!got); lazyIO().observe(bt);
     const lab=document.createElement('span'); lab.className=got?'nm':'q'; lab.textContent=got?F.n:'？？？'; bt.appendChild(lab);
-    holdPeek(bt,()=>openFoe(id,bt));
+    holdPeek(bt,()=>openFoe(id,bt,!got));
     bt.addEventListener('click',e=>{ if(bt._held){ bt._held=false; e.preventDefault(); return; } openFoe(id,bt); if(got) say([`foe:n:${id}`]); });
     grid.appendChild(bt);
   });
   return sec;
 }
 let foeAnim=0;
-function openFoe(id,from){
+function openFoe(id,from,peek=false){
   closeCard(true); cardReturn=from||cardReturn;
-  const F=FOES[id], got=foeHas(FSZ,id), list=FOEORDER.filter(i=>foeHas(FSZ,i)), pos=list.indexOf(id), go=foeGo(id), w0=F.w[0];
+  const F=FOES[id], got=foeHas(FSZ,id), lit=got||peek, list=FOEORDER.filter(i=>foeHas(FSZ,i)), pos=list.indexOf(id), go=foeGo(id), w0=F.w[0];
   const where=`${w0+1} ${WINFO[w0].n}${F.w.length>1?` など、${F.w.length}つの せかい`:''}`;
   const m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="cardName">
-    <div class="no">だいぼうけんの てき No.${String(foeNo(id)).padStart(3,'0')}</div><div class="rare">${FOEKIND[F.t]}</div>
+    <div class="no">だいぼうけんの てき No.${String(foeNo(id)).padStart(3,'0')}</div><div class="rare">${FOEKIND[F.t]}</div>${peek?'<p class="how2">ながおしで のぞいて みたよ</p>':''}
     <h3 id="cardName"></h3><p id="cardFeat"></p><p class="where"></p><p class="count"></p>
     <div class="row">${got?'<button class="btn sub" id="cardRead">よんで！</button>':''}<a class="btn sub" id="cardGo" ${go<0?'aria-disabled="true"':`href="adventure.html?stage=${go}"`}>${go<0?'まだ いけない せかい':'だいぼうけんで あいにいく'}</a><button class="btn" id="cardClose">とじる</button></div>
     ${got&&list.length>1?'<button class="nav prev" id="cardPrev" aria-label="まえの てき">‹</button><button class="nav next" id="cardNext" aria-label="つぎの てき">›</button>':''}
   </div>`;
-  const big=document.createElement('canvas'); big.width=big.height=520; big.setAttribute('role','img'); big.setAttribute('aria-label',got?F.n:'まだ あっていない てき');
+  const big=document.createElement('canvas'); big.width=big.height=520; big.setAttribute('role','img'); big.setAttribute('aria-label',got?F.n:peek?'まだ あっていない てき（いろが みえている）':'まだ あっていない てき');
   const bg=big.getContext('2d'), t0=performance.now();
-  const paint=now=>{ bg.clearRect(0,0,520,520); bg.drawImage(foeCanvas(id,520,!got,got?(now-t0)/1000:.3),0,0); };
+  const paint=now=>{ bg.clearRect(0,0,520,520); bg.drawImage(foeCanvas(id,520,!lit,lit?(now-t0)/1000:.3),0,0); };
   paint(t0); cancelAnimationFrame(foeAnim);
-  if(got&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const loop=now=>{ if(!document.contains(big)) return; paint(now); foeAnim=requestAnimationFrame(loop); }; foeAnim=requestAnimationFrame(loop); }
+  if(lit&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const loop=now=>{ if(!document.contains(big)) return; paint(now); foeAnim=requestAnimationFrame(loop); }; foeAnim=requestAnimationFrame(loop); }
   m.querySelector('.card').insertBefore(big,m.querySelector('h3'));
   if(got) fitName(m.querySelector('#cardName'),F.n); else m.querySelector('#cardName').textContent='？？？';
-  m.querySelector('#cardFeat').textContent=got?F.f:'まだ あって いない てき。だいぼうけんで あうと、ずかんに はいるよ！';
+  m.querySelector('#cardFeat').textContent=got?F.f:peek?'こんな てきが いるよ。だいぼうけんで あうと、なまえが わかって ずかんに はいるよ！':'まだ あって いない てき。ながおし すると、いろが みえるよ。だいぼうけんで あうと、ずかんに はいるよ！';
   m.querySelector('.where').textContent='あえる ところ：'+where;
   m.querySelector('.count').textContent=got&&FSZ.k[id]>0?`やっつけた かず　${FSZ.k[id]}かい`:'';
   m.addEventListener('click',e=>{ if(e.target===m) closeCard(); });
