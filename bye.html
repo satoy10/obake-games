@@ -45,6 +45,7 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 #grid .dqb.bad{background:#b0202a}
 #fin{position:fixed;left:50%;top:max(4vh,env(safe-area-inset-top));transform:translateX(-50%);width:min(90vw,700px);text-align:center}
 #fin h1{margin:0 0 .4em;padding:.4em .6em;background:rgba(255,255,255,.92);border:5px solid #2a1440;border-radius:1em;color:#e8323a;font-size:min(9vw,7vh);line-height:1.3}
+#fin .zk{margin:0 0 .6em;font-weight:900;font-size:min(5.4vw,3.8vh);color:#fff;text-shadow:0 .08em 0 #2a1440,0 0 .3em #2a1440}
 #fin button{font-weight:900;font-size:min(7vw,5vh);color:#2a1440;background:#ffd23f;border:5px solid #2a1440;border-radius:999px;padding:.3em 1.2em;box-shadow:0 .15em 0 rgba(42,20,64,.35)}
 </style>
 <canvas id="c" aria-hidden="true"></canvas>
@@ -56,7 +57,7 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 <button id="rest" class="dqb" type="button" hidden>やすむ</button>
 <div id="pop" aria-hidden="true"></div>
 <div id="fight" class="dq" hidden><div id="q" aria-live="polite"></div><div id="grid"></div></div>
-<div id="fin" hidden><h1>おばけゲームズ<br>ふっかつ！</h1><button id="go" type="button">ゲームへ もどる</button></div>
+<div id="fin" hidden><h1>おばけゲームズ<br>ふっかつ！</h1><p class="zk">だいあくまブヨンが、ブヨンずかんに はいったよ！</p><button id="go" type="button">ゲームへ もどる</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'), cx=cv.getContext('2d');
@@ -353,7 +354,7 @@ function pick(i){
 }
 function win(){
   scene='win'; DV.gone=0; musicOff(); $('fight').hidden=true; $('rest').hidden=true;
-  try{ localStorage.setItem('og-back','1'); localStorage.removeItem('og-battle'); }catch(e){}
+  try{ localStorage.setItem('og-back','1'); localStorage.removeItem('og-battle'); const c=JSON.parse(localStorage.getItem('byp-caught')||'{}')||{}; c[3271]=(c[3271]||0)+1; localStorage.setItem('byp-caught',JSON.stringify(c)); }catch(e){}
   sfx('boom'); say('a/bye/d_win.m4a');
   const boomT=setInterval(()=>{ burst(DV.x+(Math.random()-.5)*DV.s*2,DV.y+(Math.random()-.5)*DV.s*2,14,['#ffe14a','#ff8a3a','#fff']); sfx('hit'); },300);
   setTimeout(()=>{ clearInterval(boomT); flash=1; sfx('boom'); DV.show=false; },3200);
