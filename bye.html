@@ -31,9 +31,10 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 .dqb:active{background:#fff;color:#05030a}
 #ask .dqb{font-size:1em;padding:.3em 1.4em}
 #hud{position:fixed;left:0;right:0;top:max(1.5vh,env(safe-area-inset-top));text-align:center;color:#fff;font-weight:900;pointer-events:none;text-shadow:0 .06em 0 #000,0 0 .3em #000}
-#cnt{font-size:min(15vw,11vh);line-height:1;letter-spacing:.02em}
+#cnt{font-size:min(13vw,10vh);line-height:1;letter-spacing:.02em}
 #cnt small{font-size:.45em;opacity:.85}
 #left{font-size:min(5.6vw,4vh);margin-top:.15em;color:#ffd23f}
+#rest{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));font-size:min(5vw,3.6vh);padding:.25em .8em}
 #pop{position:fixed;font-weight:900;font-size:min(9vw,7vh);pointer-events:none;text-shadow:0 .06em 0 #000;transition:none}
 #fight{position:fixed;left:50%;bottom:max(1.5vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,82vh,720px);padding:.5em .7em .8em;box-sizing:border-box}
 #q{text-align:center;font-size:min(10vw,7vh);line-height:1.3;min-height:1.3em;margin-bottom:.25em;white-space:nowrap}
@@ -51,7 +52,8 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 <button id="again" type="button" aria-label="もういちど きく">🔊 もういちど</button>
 <button id="star" type="button" aria-label="ながれぼし" hidden></button>
 <div id="ask" class="dq" hidden><p id="askt">ゲームを つづけたいか？</p><div class="row"><button class="dqb" id="yes" type="button">はい</button><button class="dqb" id="no" type="button">いいえ</button></div></div>
-<div id="hud" hidden><div id="cnt">0<small>/100</small></div><div id="left">あと 100もん</div></div>
+<div id="hud" hidden><div id="cnt">0<small>/1000</small></div><div id="left">あと 1000もん</div></div>
+<button id="rest" class="dqb" type="button" hidden>やすむ</button>
 <div id="pop" aria-hidden="true"></div>
 <div id="fight" class="dq" hidden><div id="q" aria-live="polite"></div><div id="grid"></div></div>
 <div id="fin" hidden><h1>おばけゲームズ<br>ふっかつ！</h1><button id="go" type="button">ゲームへ もどる</button></div>
@@ -277,17 +279,17 @@ function frame(now){
     }
     if(scene==='fin'&&Math.random()<.3) sparks.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*R*.4,vy:R*(.8+Math.random()),life:1.6,col:['#ff5a5a','#ffe14a','#4aa8ff','#6ad66a','#ff8ad8'][rnd(5)],r:R*.06});
   }
-  if(scene==='rise'||scene==='ask'||scene==='fight'||scene==='win'||scene==='leave'){
+  if(scene==='rise'||scene==='ask'||scene==='fight'||scene==='win'||scene==='leave'||scene==='rest'){
     if(scene==='rise'&&dark<1){ happyScene(dt); dark=Math.min(1,dark+dt*.7); cx.fillStyle=`rgba(7,2,13,${dark})`; cx.fillRect(0,0,W,H); if(dark>=1) sceneT=0; }
     else nightSky();
     if(scene==='rise'&&dark>=1){ DV.show=true; DV.s=Math.min(W*.22,H*.2); DV.x=W/2; const k=Math.min(1,sceneT/1.4); DV.y=H+DV.s*1.6-(H+DV.s*1.6-H*.36)*(1-Math.pow(1-k,3)); if(k>=1&&!DV.risen){ DV.risen=1; flash=1; sfx('thunder'); breathe(); setTimeout(askNow,1100); } }
-    if(scene==='ask'||scene==='leave'){ DV.s=Math.min(W*.22,H*.2); DV.x=W/2; if(scene==='leave'){ DV.y+=dt*H*.5; } else DV.y=H*.36; }
+    if(scene==='leave') DV.y+=dt*H*.5; else if(scene==='ask'){ DV.s=Math.min(W*.22,H*.2); DV.x=W/2; DV.y=H*.36; }
     if(scene==='fight'||scene==='win') fightPlace();
     DV.shake=Math.max(0,DV.shake-dt*3); DV.flash=Math.max(0,DV.flash-dt*4);
     spawnFire(dt);
     if(DV.show&&!(scene==='win'&&DV.gone>=1)){ cx.save(); if(scene==='win'){ DV.gone=Math.min(1,DV.gone+dt*.35); cx.globalAlpha=1-DV.gone; DV.shake=1; DV.flash=.5+.5*Math.sin(t*30); } devil(DV.x,DV.y,DV.s,t,DV); cx.restore(); }
     if(scene==='fight'){ // the life bar
-      const bw=DV.s*2.6, bh=Math.max(8,DV.s*.12), bx=DV.x-bw/2, by=DV.y+DV.s*1.25; cx.fillStyle='#000'; cx.fillRect(bx-3,by-3,bw+6,bh+6); cx.fillStyle='#4a0a14'; cx.fillRect(bx,by,bw,bh); cx.fillStyle='#ff3a4a'; cx.fillRect(bx,by,bw*(1-cnt/100),bh); }
+      const bw=DV.s*2.6, bh=Math.max(8,DV.s*.12), bx=DV.x-bw/2, by=DV.y+DV.s*1.25; cx.fillStyle='#000'; cx.fillRect(bx-3,by-3,bw+6,bh+6); cx.fillStyle='#4a0a14'; cx.fillRect(bx,by,bw,bh); cx.fillStyle='#ff3a4a'; cx.fillRect(bx,by,bw*(1-cnt/1000),bh); }
     drawParticles(dt);
   } else drawParticles(dt);
   if(flash>0){ cx.fillStyle=`rgba(255,255,255,${flash})`; cx.fillRect(0,0,W,H); flash=Math.max(0,flash-dt*2.5); }
@@ -308,18 +310,19 @@ $('no').addEventListener('click',()=>{ if(scene!=='ask') return; $('yes').disabl
   setTimeout(()=>{ $('ask').hidden=true; scene='leave'; },1800);
   setTimeout(()=>{ scene='bye'; DV.show=false; $('msg').style.opacity=1; $('again').hidden=false; nextStar=t+5; },3400); });
 $('yes').addEventListener('click',()=>{ if(scene!=='ask') return; $('yes').disabled=$('no').disabled=true;
-  const cont=cnt>0; $('askt').textContent=cont?'また きたな！ つづきから しょうぶだ！':'ならば しょうぶだ！ 100もん とけたら、ゲームを かえして やろう！';
+  const cont=cnt>0; $('askt').textContent=cont?'また きたな！ つづきから しょうぶだ！':'ならば しょうぶだ！ 1000もん とけたら、ゲームを かえして やろう！';
   musicOn(); breathe();
   say(cont?'a/bye/d_cont.m4a':'a/bye/d_fight.m4a',()=>{ $('ask').hidden=true; startFight(); }); });
 
 // ---------- the fight: たしざん and ひきざん by turns, 9 choices; a wrong answer takes one back ----------
-let cnt=Math.min(99,Math.max(0,parseInt(localStorage.getItem('og-battle')||'0',10)||0)), qn=0, ans=0, lock=true, lastQ='', ngN=0;
+let cnt=Math.min(999,Math.max(0,parseInt(localStorage.getItem('og-battle')||'0',10)||0)), qn=0, ans=0, lock=true, lastQ='', ngN=0;
 const grid=$('grid'), BTN=[];
 for(let i=0;i<9;i++){ const b=document.createElement('button'); b.type='button'; b.className='dqb'; b.addEventListener('click',()=>pick(i)); grid.appendChild(b); BTN.push(b); }
-function hud(){ $('cnt').innerHTML=cnt+'<small>/100</small>'; $('left').textContent='あと '+(100-cnt)+'もん'; }
+function hud(){ $('cnt').innerHTML=cnt+'<small>/1000</small>'; $('left').textContent='あと '+(1000-cnt)+'もん'; }
 function save(){ try{ localStorage.setItem('og-battle',String(cnt)); }catch(e){} }
-function startFight(){ scene='fight'; $('hud').hidden=false; $('fight').hidden=false; hud(); newQ(); }
+function startFight(){ scene='fight'; $('hud').hidden=false; $('fight').hidden=false; $('rest').hidden=false; hud(); newQ(); }
 function newQ(){
+  if(scene!=='fight') return;
   let a,b,op,key;
   do{ if(qn%2===0){ op='+'; a=1+rnd(9); b=1+rnd(9); } else { op='-'; a=2+rnd(9); b=1+rnd(a-1); } key=op+a+'_'+b; } while(key===lastQ);
   lastQ=key; qn++; ans=op==='+'?a+b:a-b;
@@ -336,9 +339,9 @@ function pick(i){
   if(v===ans){
     cnt++; save(); hud(); BTN[i].className='dqb ok'; sfx('hit'); pop('+1','#7dff8a');
     DV.shake=1; DV.flash=1; slashes.push({x:DV.x,y:DV.y,a:-.6+Math.random()*.3,life:1}); slashes.push({x:DV.x,y:DV.y,a:.6+Math.random()*.3,life:1}); burst(DV.x,DV.y,10,['#fff','#ffe14a']);
-    if(cnt>=100){ win(); return; }
-    if(cnt===50) say('a/bye/d_50.m4a',()=>newQ());
-    else if(cnt===90) say('a/bye/d_90.m4a',()=>newQ());
+    if(cnt>=1000){ win(); return; }
+    if(cnt===500) say('a/bye/d_50.m4a',()=>newQ());
+    else if(cnt===900) say('a/bye/d_90.m4a',()=>newQ());
     else setTimeout(newQ,500);
   }else{
     cnt=Math.max(0,cnt-1); save(); hud(); BTN[i].className='dqb bad'; BTN.forEach(x=>{ if(+x.value===ans) x.className='dqb ok'; });
@@ -349,13 +352,18 @@ function pick(i){
   }
 }
 function win(){
-  scene='win'; DV.gone=0; musicOff(); $('fight').hidden=true;
+  scene='win'; DV.gone=0; musicOff(); $('fight').hidden=true; $('rest').hidden=true;
   try{ localStorage.setItem('og-back','1'); localStorage.removeItem('og-battle'); }catch(e){}
   sfx('boom'); say('a/bye/d_win.m4a');
   const boomT=setInterval(()=>{ burst(DV.x+(Math.random()-.5)*DV.s*2,DV.y+(Math.random()-.5)*DV.s*2,14,['#ffe14a','#ff8a3a','#fff']); sfx('hit'); },300);
   setTimeout(()=>{ clearInterval(boomT); flash=1; sfx('boom'); DV.show=false; },3200);
   setTimeout(()=>{ scene='fin'; $('hud').hidden=true; $('fin').hidden=false; sfx('fanfare'); setTimeout(()=>say('a/bye/n_back.m4a'),900); $('go').focus({preventScroll:true}); },3800);
 }
+// やすむ: the count is saved after every answer; back to the さよなら screen, and the next shooting star goes on from here
+$('rest').addEventListener('click',()=>{ if(scene!=='fight') return; save(); lock=true; musicOff(); scene='rest'; $('fight').hidden=true; $('hud').hidden=true; $('rest').hidden=true;
+  say('a/bye/d_rest.m4a'); DV.fireT=0;
+  setTimeout(()=>{ scene='leave'; },2600);
+  setTimeout(()=>{ scene='bye'; DV.show=false; $('msg').style.opacity=1; $('again').hidden=false; nextStar=t+4; },4200); });
 $('go').addEventListener('click',()=>{ location.href='index.html'; });
 // for checking on the computer
 window.__b={ get cnt(){ return cnt; }, set cnt(v){ cnt=v; hud(); }, get ans(){ return ans; }, get scene(){ return scene; }, pick:v=>{ const i=BTN.findIndex(b=>+b.value===v); if(i>=0) pick(i); }, showStar:()=>{ nextStar=0; } };
