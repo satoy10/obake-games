@@ -52,7 +52,7 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 <button id="again" type="button" aria-label="もういちど きく">🔊 もういちど</button>
 <button id="star" type="button" aria-label="ながれぼし" hidden></button>
 <div id="ask" class="dq" hidden><p id="askt">ゲームを つづけたいか？</p><div class="row"><button class="dqb" id="yes" type="button">はい</button><button class="dqb" id="no" type="button">いいえ</button></div></div>
-<div id="hud" hidden><div id="cnt">0<small>/1000</small></div><div id="left">あと 1000もん</div></div>
+<div id="hud" hidden><div id="cnt">0<small>/100</small></div><div id="left">あと 100もん</div></div>
 <button id="rest" class="dqb" type="button" hidden>やすむ</button>
 <div id="pop" aria-hidden="true"></div>
 <div id="fight" class="dq" hidden><div id="q" aria-live="polite"></div><div id="grid"></div></div>
@@ -289,7 +289,7 @@ function frame(now){
     spawnFire(dt);
     if(DV.show&&!(scene==='win'&&DV.gone>=1)){ cx.save(); if(scene==='win'){ DV.gone=Math.min(1,DV.gone+dt*.35); cx.globalAlpha=1-DV.gone; DV.shake=1; DV.flash=.5+.5*Math.sin(t*30); } devil(DV.x,DV.y,DV.s,t,DV); cx.restore(); }
     if(scene==='fight'){ // the life bar
-      const bw=DV.s*2.6, bh=Math.max(8,DV.s*.12), bx=DV.x-bw/2, by=DV.y+DV.s*1.25; cx.fillStyle='#000'; cx.fillRect(bx-3,by-3,bw+6,bh+6); cx.fillStyle='#4a0a14'; cx.fillRect(bx,by,bw,bh); cx.fillStyle='#ff3a4a'; cx.fillRect(bx,by,bw*(1-cnt/1000),bh); }
+      const bw=DV.s*2.6, bh=Math.max(8,DV.s*.12), bx=DV.x-bw/2, by=DV.y+DV.s*1.25; cx.fillStyle='#000'; cx.fillRect(bx-3,by-3,bw+6,bh+6); cx.fillStyle='#4a0a14'; cx.fillRect(bx,by,bw,bh); cx.fillStyle='#ff3a4a'; cx.fillRect(bx,by,bw*(1-cnt/100),bh); }
     drawParticles(dt);
   } else drawParticles(dt);
   if(flash>0){ cx.fillStyle=`rgba(255,255,255,${flash})`; cx.fillRect(0,0,W,H); flash=Math.max(0,flash-dt*2.5); }
@@ -310,15 +310,15 @@ $('no').addEventListener('click',()=>{ if(scene!=='ask') return; $('yes').disabl
   setTimeout(()=>{ $('ask').hidden=true; scene='leave'; },1800);
   setTimeout(()=>{ scene='bye'; DV.show=false; $('msg').style.opacity=1; $('again').hidden=false; nextStar=t+5; },3400); });
 $('yes').addEventListener('click',()=>{ if(scene!=='ask') return; $('yes').disabled=$('no').disabled=true;
-  const cont=cnt>0; $('askt').textContent=cont?'また きたな！ つづきから しょうぶだ！':'ならば しょうぶだ！ 1000もん とけたら、ゲームを かえして やろう！';
+  const cont=cnt>0; $('askt').textContent=cont?'また きたな！ つづきから しょうぶだ！':'ならば しょうぶだ！ 100もん とけたら、ゲームを かえして やろう！';
   musicOn(); breathe();
   say(cont?'a/bye/d_cont.m4a':'a/bye/d_fight.m4a',()=>{ $('ask').hidden=true; startFight(); }); });
 
 // ---------- the fight: たしざん and ひきざん by turns, 9 choices; a wrong answer takes one back ----------
-let cnt=Math.min(999,Math.max(0,parseInt(localStorage.getItem('og-battle')||'0',10)||0)), qn=0, ans=0, lock=true, lastQ='', ngN=0;
+let cnt=Math.min(99,Math.max(0,parseInt(localStorage.getItem('og-battle')||'0',10)||0)), qn=0, ans=0, lock=true, lastQ='', ngN=0;
 const grid=$('grid'), BTN=[];
 for(let i=0;i<9;i++){ const b=document.createElement('button'); b.type='button'; b.className='dqb'; b.addEventListener('click',()=>pick(i)); grid.appendChild(b); BTN.push(b); }
-function hud(){ $('cnt').innerHTML=cnt+'<small>/1000</small>'; $('left').textContent='あと '+(1000-cnt)+'もん'; }
+function hud(){ $('cnt').innerHTML=cnt+'<small>/100</small>'; $('left').textContent='あと '+(100-cnt)+'もん'; }
 function save(){ try{ localStorage.setItem('og-battle',String(cnt)); }catch(e){} }
 function startFight(){ scene='fight'; $('hud').hidden=false; $('fight').hidden=false; $('rest').hidden=false; hud(); newQ(); }
 function newQ(){
@@ -339,9 +339,9 @@ function pick(i){
   if(v===ans){
     cnt++; save(); hud(); BTN[i].className='dqb ok'; sfx('hit'); pop('+1','#7dff8a');
     DV.shake=1; DV.flash=1; slashes.push({x:DV.x,y:DV.y,a:-.6+Math.random()*.3,life:1}); slashes.push({x:DV.x,y:DV.y,a:.6+Math.random()*.3,life:1}); burst(DV.x,DV.y,10,['#fff','#ffe14a']);
-    if(cnt>=1000){ win(); return; }
-    if(cnt===500) say('a/bye/d_50.m4a',()=>newQ());
-    else if(cnt===900) say('a/bye/d_90.m4a',()=>newQ());
+    if(cnt>=100){ win(); return; }
+    if(cnt===50) say('a/bye/d_50.m4a',()=>newQ());
+    else if(cnt===90) say('a/bye/d_90.m4a',()=>newQ());
     else setTimeout(newQ,500);
   }else{
     cnt=Math.max(0,cnt-1); save(); hud(); BTN[i].className='dqb bad'; BTN.forEach(x=>{ if(+x.value===ans) x.className='dqb ok'; });
